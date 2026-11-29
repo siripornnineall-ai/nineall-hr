@@ -1,0 +1,10 @@
+-- Auto OT (owner 2026-11-29): the half-hour rounding must not punish people who come in late and make the time up.
+-- Before: OT = floor((minutes after shift end - late minutes) / 30) * 30. Example (ไผ่ 26 Nov): 68 min after the end, 9 min late
+-- -> 59 -> 30 min, although without the lateness she would have got 60.
+-- Now (days from 2026-10-26, only when the person was late): OT = least( floor(minutes_after / 30) * 30 , minutes_after - late ),
+-- i.e. the lateness is covered first by the minutes the rounding would have thrown away, and only the rest is taken off, in exact
+-- minutes (so OT can be 59 min instead of 30; never more than the no-late OT). Days without lateness are unchanged.
+-- apply_auto_overtime() was replaced (see the database for the body) and the OT of 26 Oct - 29 Nov was recomputed:
+-- 24 days raised (total +505 min across 10 people), none lowered. Backups of the numbers before the change:
+--   ot_rule_backup_20261129_attendance, ot_rule_backup_20261129_requests.
+-- One legacy row (employee 90044, 13 Nov: 211 min) was restored to its old value after the recompute normalised it to 210.
