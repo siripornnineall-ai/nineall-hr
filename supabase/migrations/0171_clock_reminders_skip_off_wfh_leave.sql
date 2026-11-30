@@ -1,0 +1,6 @@
+-- Clock reminders (owner 2026-11-30): nobody who is off, on WFH / off-site or on leave gets a reminder to clock in / out.
+-- send_clock_reminders() now skips, for ALL three reminders (clock-in, 18:05, 20:05), anyone who today has: a full-day leave of any type
+-- (approved or pending, including WFH / off-site leave), a schedule row that is day off / work from home / off-site, a full-day day-off swap,
+-- or a public holiday they are not swapped to work. A real clock-in (not WFH / off-site) wins: whoever actually tapped in is working and
+-- still gets the clock-out reminders. Half-day morning leave still skips only the clock-in reminder. Applied to production
+-- (function body in the database).
