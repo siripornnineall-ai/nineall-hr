@@ -55,49 +55,60 @@ export function HolidaySwapRow({ row }: { row: RowData }) {
     });
   }
 
+  const fmt = (d: string) => new Date(d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+  const half = row.unit === "half_day" && row.period ? `ครึ่งวัน${PERIOD_TH[row.period]}` : null;
+  const accent = row.status === "pending" ? "border-l-amber-400" : row.status === "approved" ? "border-l-green-500" : "border-l-red-400";
+
   return (
     <>
-    <tr>
-      <td className="px-4 py-3 font-semibold">
-        <div className="flex items-center gap-2">
-          <Avatar url={row.employeePhotoUrl} size={28} />
+    <div className={`rounded-2xl border border-outline-variant border-l-4 ${accent} bg-white p-4 shadow-sm transition hover:shadow-md`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Avatar url={row.employeePhotoUrl} size={44} />
           <div>
-            {row.employeeName}
-            <div className="text-xs font-normal text-on-surface-variant">{row.employeeCode}</div>
+            <div className="font-bold text-on-surface">{row.employeeName}</div>
+            <div className="text-xs text-on-surface-variant">รหัส {row.employeeCode}</div>
           </div>
         </div>
-      </td>
-      <td className="px-4 py-3">
-        {new Date(row.holidayDate).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
-        {row.unit === "half_day" && row.period && <div className="text-xs text-on-surface-variant">ครึ่งวัน ({PERIOD_TH[row.period]})</div>}
-        {row.holidayName && <div className="text-xs text-on-surface-variant">{row.holidayName}</div>}
-      </td>
-      <td className="px-4 py-3">
-        {new Date(row.substituteDate).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
-        {row.unit === "half_day" && row.period && (
-          <div className="text-xs text-on-surface-variant">หยุดช่วง {PERIOD_TH[row.period]} (ยังต้องมาทำงานอีกครึ่งวันตามปกติ)</div>
-        )}
-      </td>
-      <td className="px-4 py-3">{row.reason ?? "-"}</td>
-      <td className="px-4 py-3">
         <Badge tone={badge.tone}>{badge.label}</Badge>
-      </td>
-      <td className="px-4 py-3">
+      </div>
+
+      <div className="mt-4 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
+        <div className="rounded-xl bg-surface-container-low p-3">
+          <div className="text-xs font-semibold text-on-surface-variant">วันหยุดนักขัตฤกษ์ที่ทำงาน</div>
+          <div className="mt-1 text-base font-bold">{fmt(row.holidayDate)}</div>
+          {half && <div className="text-xs text-on-surface-variant">{half}</div>}
+          {row.holidayName && <div className="text-xs text-on-surface-variant">{row.holidayName}</div>}
+        </div>
+        <div className="flex items-center justify-center text-2xl text-on-surface-variant">
+          <span className="material-symbols-outlined rotate-90 md:rotate-0">arrow_forward</span>
+        </div>
+        <div className="rounded-xl bg-primary/5 p-3">
+          <div className="text-xs font-semibold text-primary">วันหยุดชดเชย</div>
+          <div className="mt-1 text-base font-bold">{fmt(row.substituteDate)}</div>
+          {half && <div className="text-xs text-on-surface-variant">หยุดช่วง{PERIOD_TH[row.period!]} (มาทำงานอีกครึ่งวันตามปกติ)</div>}
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-on-surface-variant">
+          <span className="font-semibold">เหตุผล:</span> {row.reason ?? "-"}
+        </p>
         <div className="flex flex-wrap justify-end gap-2">
-        {row.status === "pending" && (
-          <>
-            <button onClick={() => decide("approved")} disabled={isPending} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60">
-              อนุมัติ
-            </button>
-            <button
-              onClick={() => decide("rejected")}
-              disabled={isPending}
-              className="rounded-lg border border-red-600 px-3 py-1.5 text-xs font-bold text-red-600 disabled:opacity-60"
-            >
-              ปฏิเสธ
-            </button>
-          </>
-        )}
+          {row.status === "pending" && (
+            <>
+              <button onClick={() => decide("approved")} disabled={isPending} className="rounded-lg bg-green-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-green-700 disabled:opacity-60">
+                อนุมัติ
+              </button>
+              <button
+                onClick={() => decide("rejected")}
+                disabled={isPending}
+                className="rounded-lg border border-red-600 px-4 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-60"
+              >
+                ปฏิเสธ
+              </button>
+            </>
+          )}
           {confirmingDelete ? (
             <>
               <span className="self-center text-xs font-semibold text-status-danger">
@@ -112,29 +123,28 @@ export function HolidaySwapRow({ row }: { row: RowData }) {
             </>
           ) : (
             <>
-            <button
-              onClick={() => setEditing(true)}
-              disabled={isPending || editing}
-              className="rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/10 disabled:opacity-60"
-            >
-              แก้ไข
-            </button>
-            <button
-              onClick={() => setConfirmingDelete(true)}
-              disabled={isPending}
-              className="rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-bold text-status-danger hover:bg-status-danger/10 disabled:opacity-60"
-            >
-              ลบ
-            </button>
+              <button
+                onClick={() => setEditing(true)}
+                disabled={isPending || editing}
+                className="rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/10 disabled:opacity-60"
+              >
+                แก้ไข
+              </button>
+              <button
+                onClick={() => setConfirmingDelete(true)}
+                disabled={isPending}
+                className="rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-bold text-status-danger hover:bg-status-danger/10 disabled:opacity-60"
+              >
+                ลบ
+              </button>
             </>
           )}
         </div>
-        {error && <p className="mt-1 text-right text-xs font-semibold text-status-danger">{error}</p>}
-      </td>
-    </tr>
+      </div>
+      {error && <p className="mt-2 text-right text-xs font-semibold text-status-danger">{error}</p>}
+    </div>
     {editing && (
-      <tr>
-        <td colSpan={6} className="px-4 pb-4">
+      <div className="-mt-2 rounded-2xl border border-outline-variant bg-white p-4">
           <SwapEditForm
             firstLabel="วันหยุดนักขัตฤกษ์ที่ทำงาน"
             substituteLabel="วันหยุดชดเชย"
@@ -153,8 +163,7 @@ export function HolidaySwapRow({ row }: { row: RowData }) {
             }}
             onCancel={() => setEditing(false)}
           />
-        </td>
-      </tr>
+      </div>
     )}
     </>
   );
