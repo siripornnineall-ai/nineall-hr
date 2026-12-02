@@ -7,6 +7,18 @@ import { t, useT } from "@/lib/i18n";
 
 type Phase = "idle" | "requesting_location" | "submitting" | "done" | "error";
 
+// Never let a promise leave the button spinning forever (iOS PWAs can leave a location prompt or a
+// stalled network request unresolved without ever calling back).
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error(message)), ms);
+    p.then(
+      (v) => { clearTimeout(id); resolve(v); },
+      (e) => { clearTimeout(id); reject(e); },
+    );
+  });
+}
+
 function getPosition(options: PositionOptions): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, reject, options);
@@ -68,21 +80,27 @@ export default function AttendancePage() {
   const checkTodayStatus = useCallback(async () => {
     if (!profile) return;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
-    const [{ data }, { data: partialLeave }] = await Promise.all([
-      supabase.from("attendance_records").select("clock_in_server_at, clock_out_server_at").eq("employee_id", profile.employeeId).eq("work_date", today).maybeSingle(),
-      supabase
-        .from("leave_requests")
-        .select("id, unit, total_days")
-        .eq("employee_id", profile.employeeId)
-        .in("status", ["pending", "approved"])
-        .lte("start_date", today)
-        .gte("end_date", today),
-    ]);
-    setClockInAt(data?.clock_in_server_at ? new Date(data.clock_in_server_at) : null);
-    setPartialLeaveToday((partialLeave ?? []).some((l) => l.unit !== "full_day" || Number(l.total_days) < 1));
-    setAlreadyClockedIn(Boolean(data?.clock_in_server_at));
-    setAlreadyClockedOut(Boolean(data?.clock_out_server_at));
-    setCheckedToday(true);
+    try {
+      const [{ data }, { data: partialLeave }] = await withTimeout(Promise.all([
+        supabase.from("attendance_records").select("clock_in_server_at, clock_out_server_at").eq("employee_id", profile.employeeId).eq("work_date", today).maybeSingle(),
+        supabase
+          .from("leave_requests")
+          .select("id, unit, total_days")
+          .eq("employee_id", profile.employeeId)
+          .in("status", ["pending", "approved"])
+          .lte("start_date", today)
+          .gte("end_date", today),
+      ]), 15000, "โหลดสถานะวันนี้ไม่สำเร็จ");
+      setClockInAt(data?.clock_in_server_at ? new Date(data.clock_in_server_at) : null);
+      setPartialLeaveToday((partialLeave ?? []).some((l) => l.unit !== "full_day" || Number(l.total_days) < 1));
+      setAlreadyClockedIn(Boolean(data?.clock_in_server_at));
+      setAlreadyClockedOut(Boolean(data?.clock_out_server_at));
+    } catch {
+      setMessage(t("โหลดสถานะวันนี้ไม่สำเร็จ ลองกดปุ่มอีกครั้งหรือเปิดแอปใหม่"));
+      setPhase("error");
+    } finally {
+      setCheckedToday(true);
+    }
   }, [profile, supabase]);
 
   useEffect(() => {
@@ -95,11 +113,11 @@ export default function AttendancePage() {
 
     try {
       setPhase("requesting_location");
-      const position = await resolvePosition();
+      const position = await withTimeout(resolvePosition(), 50000, t("ไม่สามารถระบุตำแหน่ง GPS ได้ กรุณาออกไปพื้นที่โล่งแจ้งหรือเชื่อมต่อ Wi-Fi แล้วลองใหม่อีกครั้ง"));
 
       setPhase("submitting");
       const functionName = alreadyClockedIn ? "clock-out" : "clock-in";
-      const { data, error: fnError } = await supabase.functions.invoke(functionName, {
+      const { data, error: fnError } = await withTimeout(supabase.functions.invoke(functionName, {
         body: {
           deviceAt: new Date().toISOString(),
           latitude: position.coords.latitude,
@@ -107,7 +125,7 @@ export default function AttendancePage() {
           accuracyM: position.coords.accuracy ?? 0,
           isOfflineSubmission: false,
         },
-      });
+      }), 30000, t("เครือข่ายช้าหรือไม่เสถียร ยังไม่ทราบว่าบันทึกสำเร็จหรือไม่ กรุณาเปิดแอปใหม่เพื่อตรวจสอบสถานะ"));
 
       if (fnError || !data?.ok) {
         // supabase-js doesn't parse the response body into `data` when the edge
