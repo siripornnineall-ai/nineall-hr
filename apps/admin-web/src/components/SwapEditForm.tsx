@@ -13,6 +13,8 @@ export interface SwapEditValues {
 interface Props {
   firstLabel: string;
   firstOptional?: boolean;
+  /** When set, the first date can only be picked from this list (e.g. company-announced holidays). */
+  firstOptions?: { date: string; name: string }[];
   substituteLabel: string;
   initial: SwapEditValues;
   approved: boolean;
@@ -22,7 +24,7 @@ interface Props {
 
 // Inline editor for a day-off swap / holiday swap request (HR / super admin). Used by both admin swap pages.
 // (touched 2026-11-12 only to trigger a new admin-web deploy after a transient Google Fonts build failure)
-export function SwapEditForm({ firstLabel, firstOptional, substituteLabel, initial, approved, onSave, onCancel }: Props) {
+export function SwapEditForm({ firstLabel, firstOptional, firstOptions, substituteLabel, initial, approved, onSave, onCancel }: Props) {
   const [values, setValues] = useState<SwapEditValues>(initial);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -61,7 +63,18 @@ export function SwapEditForm({ firstLabel, firstOptional, substituteLabel, initi
             {firstLabel}
             {firstOptional && " (เว้นว่าง = ขอวันหยุดตรง ไม่ต้องชดเชย)"}
           </label>
-          <input type="date" value={values.firstDate} onChange={(e) => setValues({ ...values, firstDate: e.target.value })} className={input} />
+          {firstOptions ? (
+            <select value={values.firstDate} onChange={(e) => setValues({ ...values, firstDate: e.target.value })} className={input}>
+              <option value="">-- เลือก --</option>
+              {firstOptions.map((o) => (
+                <option key={o.date} value={o.date}>
+                  {new Date(o.date).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })} — {o.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input type="date" value={values.firstDate} onChange={(e) => setValues({ ...values, firstDate: e.target.value })} className={input} />
+          )}
         </div>
         <div>
           <label className={label}>{substituteLabel}</label>

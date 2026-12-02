@@ -28,7 +28,7 @@ interface RowData {
 
 const PERIOD_TH: Record<string, string> = { morning: "เช้า", afternoon: "บ่าย" };
 
-export function HolidaySwapRow({ row }: { row: RowData }) {
+export function HolidaySwapRow({ row, holidays }: { row: RowData; holidays: { date: string; name: string }[] }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -137,6 +137,7 @@ export function HolidaySwapRow({ row }: { row: RowData }) {
         <td colSpan={6} className="px-4 pb-4">
           <SwapEditForm
             firstLabel="วันหยุดนักขัตฤกษ์ที่ทำงาน"
+            firstOptions={holidays.some((h) => h.date === row.holidayDate) ? holidays : [{ date: row.holidayDate, name: row.holidayName ?? "" }, ...holidays]}
             substituteLabel="วันหยุดชดเชย"
             approved={row.status === "approved"}
             initial={{

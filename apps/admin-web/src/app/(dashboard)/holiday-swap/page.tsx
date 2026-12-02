@@ -22,6 +22,8 @@ export default async function HolidaySwapPage() {
 
   const holidayNameByDate = new Map((holidays ?? []).map((h) => [h.holiday_date, h.name]));
 
+  const holidayOptions = (holidays ?? []).map((h) => ({ date: h.holiday_date, name: h.name })).sort((a, b) => b.date.localeCompare(a.date));
+
   const signedByPath = await signAvatarUrls(
     supabase,
     (data ?? []).map((r) => (r.employees as unknown as { photo_url: string | null } | null)?.photo_url)
@@ -70,7 +72,7 @@ export default async function HolidaySwapPage() {
                   </tr>
                 )}
                 {rows.map((r) => (
-                  <HolidaySwapRow key={r.id} row={r} />
+                  <HolidaySwapRow key={r.id} row={r} holidays={holidayOptions} />
                 ))}
               </tbody>
             </table>
