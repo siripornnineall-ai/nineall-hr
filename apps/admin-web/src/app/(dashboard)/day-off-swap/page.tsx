@@ -47,11 +47,11 @@ export default async function DayOffSwapPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-outline-variant bg-surface-container">
-                  <th className="px-4 py-3 font-bold text-on-surface-variant">พนักงาน</th>
-                  <th className="px-4 py-3 font-bold text-on-surface-variant">วันหยุดเดิมที่ทำงานแทน</th>
-                  <th className="px-4 py-3 font-bold text-on-surface-variant">วันหยุดใหม่</th>
-                  <th className="px-4 py-3 font-bold text-on-surface-variant">เหตุผล</th>
-                  <th className="px-4 py-3 font-bold text-on-surface-variant">สถานะ</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-bold text-on-surface-variant">พนักงาน</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-bold text-on-surface-variant">วันหยุดเดิมที่ทำงานแทน</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-bold text-on-surface-variant">วันหยุดใหม่</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-bold text-on-surface-variant">เหตุผล</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-bold text-on-surface-variant">สถานะ</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>

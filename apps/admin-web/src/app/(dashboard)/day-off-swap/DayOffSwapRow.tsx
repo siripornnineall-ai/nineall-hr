@@ -83,11 +83,11 @@ export function DayOffSwapRow({ row }: { row: RowData }) {
         )}
       </td>
       <td className="px-4 py-3">{row.reason ?? "-"}</td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3">
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </td>
       <td className="px-4 py-3">
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
           {row.status === "pending" && (
             <>
               <button onClick={() => decide("approved")} disabled={isPending} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60">
