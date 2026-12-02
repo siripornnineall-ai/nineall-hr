@@ -57,7 +57,7 @@ export function DayOffSwapRow({ row }: { row: RowData }) {
   return (
     <>
     <tr>
-      <td className="px-4 py-3 font-semibold">
+      <td className="whitespace-nowrap px-4 py-3 font-semibold">
         <div className="flex items-center gap-2">
           <Avatar url={row.employeePhotoUrl} size={28} />
           <div>
@@ -66,7 +66,7 @@ export function DayOffSwapRow({ row }: { row: RowData }) {
           </div>
         </div>
       </td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3">
         {row.originalDate ? (
           <>
             {new Date(row.originalDate).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
@@ -76,7 +76,7 @@ export function DayOffSwapRow({ row }: { row: RowData }) {
           <span className="text-on-surface-variant">ไม่มี (ขอวันหยุดตรง)</span>
         )}
       </td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3">
         {new Date(row.substituteDate).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
         {row.unit === "half_day" && row.period && (
           <div className="text-xs text-on-surface-variant">หยุดช่วง {PERIOD_TH[row.period]} (ยังต้องมาทำงานอีกครึ่งวันตามปกติ)</div>
