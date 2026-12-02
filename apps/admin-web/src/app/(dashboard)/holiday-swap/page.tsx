@@ -47,26 +47,34 @@ export default async function HolidaySwapPage() {
   return (
     <>
       <Topbar title="สลับวันหยุดนักขัตฤกษ์" subtitle="คำขอสลับวันหยุดนักขัตฤกษ์ทั้งหมด" />
-      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-8">
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { label: "รออนุมัติ", n: rows.filter((r) => r.status === "pending").length, cls: "text-amber-600 bg-amber-50" },
-            { label: "อนุมัติแล้ว", n: rows.filter((r) => r.status === "approved").length, cls: "text-green-700 bg-green-50" },
-            { label: "ปฏิเสธ", n: rows.filter((r) => r.status === "rejected").length, cls: "text-red-600 bg-red-50" },
-          ].map((c) => (
-            <div key={c.label} className={`rounded-2xl p-4 ${c.cls}`}>
-              <div className="text-2xl font-extrabold">{c.n}</div>
-              <div className="text-xs font-semibold">{c.label}</div>
-            </div>
-          ))}
-        </div>
-        {rows.length === 0 && (
-          <div className="rounded-2xl border border-outline-variant bg-white py-12 text-center text-on-surface-variant">ยังไม่มีคำขอสลับวันหยุดนักขัตฤกษ์</div>
-        )}
-        <div className="space-y-3">
-          {rows.map((r) => (
-            <HolidaySwapRow key={r.id} row={r} />
-          ))}
+      <div className="space-y-4 p-4 md:p-8">
+        <div className="overflow-hidden rounded-xl border border-outline-variant bg-white shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-outline-variant bg-surface-container">
+                  <th className="px-4 py-3 font-bold text-on-surface-variant">พนักงาน</th>
+                  <th className="px-4 py-3 font-bold text-on-surface-variant">วันหยุดนักขัตฤกษ์ที่ทำงาน</th>
+                  <th className="px-4 py-3 font-bold text-on-surface-variant">วันหยุดชดเชย</th>
+                  <th className="px-4 py-3 font-bold text-on-surface-variant">เหตุผล</th>
+                  <th className="px-4 py-3 font-bold text-on-surface-variant">สถานะ</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-on-surface-variant">
+                      ยังไม่มีคำขอสลับวันหยุดนักขัตฤกษ์
+                    </td>
+                  </tr>
+                )}
+                {rows.map((r) => (
+                  <HolidaySwapRow key={r.id} row={r} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </>
