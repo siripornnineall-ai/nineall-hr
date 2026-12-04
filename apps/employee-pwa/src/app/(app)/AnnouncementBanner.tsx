@@ -40,6 +40,8 @@ export function AnnouncementBanner() {
           .eq("org_id", profile.orgId)
           .eq("status", "published")
           .lte("publish_at", nowIso)
+          // The ticker only runs for 1 day after publishing; the announcements list still keeps it.
+          .gte("publish_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
           .order("publish_at", { ascending: false }),
       ]);
 
