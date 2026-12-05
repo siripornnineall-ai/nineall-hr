@@ -1,0 +1,4 @@
+-- Owner 2026-12-05: every shift allows 5 minutes late (work_shifts.grace_minutes_late = 5). Seconds are ignored
+-- (08:36:01 = 1 minute late), and only the minutes beyond the allowance count as late, both for clock_in() late_minutes
+-- and for the lateness deducted from auto-OT in apply_auto_overtime(). Applies to work_date >= 2026-11-26 (current OT cycle).
+-- Applied to production; function bodies are in the database.

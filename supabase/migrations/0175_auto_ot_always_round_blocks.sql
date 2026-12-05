@@ -1,0 +1,3 @@
+-- Owner 2026-12-05: auto-OT is always a round block (round_to_minutes, default 30): the block is rounded down AFTER lateness
+-- is covered (apply_auto_overtime, work_date >= 2026-11-26). Applied to production; the function body is in the database.
+-- Auto-OT rows of the current cycle (>= 2026-11-26) were recomputed with apply_auto_overtime().
