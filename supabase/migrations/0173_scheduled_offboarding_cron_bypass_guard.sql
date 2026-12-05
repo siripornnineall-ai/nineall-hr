@@ -1,0 +1,4 @@
+-- Fix (owner 2026-12-05): the nightly apply_scheduled_offboarding() cron failed every night since 2026-12-01 because the
+-- employee self-update guard trigger blocked the update (cron has no signed-in user, so is_admin_or_hr() is false).
+-- restrict_employee_self_update() now returns early when auth.uid() is null (system jobs). Applied to production; the
+-- function body is in the database (same as 0026 plus the auth.uid() is null early return at the top).
