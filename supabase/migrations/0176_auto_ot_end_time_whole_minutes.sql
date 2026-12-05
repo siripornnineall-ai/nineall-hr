@@ -1,0 +1,2 @@
+-- Owner 2026-12-05: seconds are ignored. Auto-OT rows store end_time as whole minutes (apply_auto_overtime uses
+-- date_trunc('minute', ...)); rows from 2026-11-26 were trimmed too. Applied to production; function body is in the database.

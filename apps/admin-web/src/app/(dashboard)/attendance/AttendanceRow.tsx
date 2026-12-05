@@ -36,7 +36,7 @@ const STATUS_EDIT_OPTIONS: { value: string; label: string }[] = [
   { value: "off_site", label: "นอกสถานที่" },
 ];
 
-// Shows seconds: clock-in and clock-out within the same minute (e.g. someone testing
+// Owner 2026-12-05: whole minutes only (seconds are ignored in all calculations). Was: shows seconds: clock-in and clock-out within the same minute (e.g. someone testing
 // the flow by tapping both in quick succession) otherwise render as identical HH:MM
 // even though the underlying timestamps genuinely differ — looked like a bug, wasn't one.
 //
@@ -45,7 +45,7 @@ const STATUS_EDIT_OPTIONS: { value: string; label: string }[] = [
 // silently wrong for anyone whose device is set to a different timezone.
 function formatTime(iso: string | null): string {
   if (!iso) return "--:--";
-  return new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Bangkok" });
+  return new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" });
 }
 
 function toTimeInputValue(iso: string | null): string {

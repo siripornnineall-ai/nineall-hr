@@ -266,7 +266,7 @@ export default function OvertimePage() {
                   {r.source === "auto_clock_out" && <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">{t("ตัดอัตโนมัติ")}</span>}
                 </p>
                 <p className="text-xs text-on-surface-variant">
-                  {r.start_time} - {r.end_time} ({r.requested_hours} {t("ชม.")} x{r.rate_multiplier})
+                  {r.start_time.slice(0, 5)} - {r.end_time.slice(0, 5)} ({r.requested_hours} {t("ชม.")} x{r.rate_multiplier})
                 </p>
               </div>
               <span className={clsx("text-xs font-bold", STATUS_CLASS[r.status])}>{STATUS_TH[r.status] ?? r.status}</span>
