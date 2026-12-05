@@ -16,6 +16,7 @@ const NAV_ITEMS: { href: string; label: string; icon: string; roles?: UserRole[]
   { href: "/shift-swap", label: "สลับกะ", icon: "swap_horiz" },
   { href: "/holiday-swap", label: "สลับวันหยุดนักขัตฤกษ์", icon: "event_repeat" },
   { href: "/day-off-swap", label: "สลับวันหยุดประจำ", icon: "published_with_changes" },
+  { href: "/swap-summary", label: "สรุปการสลับวันหยุด", icon: "summarize" },
   { href: "/schedule", label: "ตารางกะประจำ", icon: "calendar_view_week", roles: ["super_admin", "hr"] },
   { href: "/org-chart", label: "ผังองค์กร", icon: "account_tree" },
   { href: "/reviews", label: "ประเมินผลงาน", icon: "military_tech" },
