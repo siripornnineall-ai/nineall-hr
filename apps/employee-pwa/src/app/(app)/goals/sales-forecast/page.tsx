@@ -81,6 +81,118 @@ function Line({ label, c, elapsed, bold }: { label: string; c: Calc; elapsed: nu
   );
 }
 
+function inputCls() {
+  return "h-11 w-full rounded-xl border border-outline-variant bg-white px-3 text-sm";
+}
+
+// Only super_admin / hr see these (the database enforces the same rule).
+function DailyForm({ orgId, today, onSaved }: { orgId: string; today: string; onSaved: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [date, setDate] = useState(today);
+  const [shop, setShop] = useState(SHOPS[0].name);
+  const [channel, setChannel] = useState(SHOPS[0].channels[0]);
+  const [amount, setAmount] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const channels = SHOPS.find((x) => x.name === shop)?.channels ?? [];
+
+  async function save() {
+    const n = Number(amount.replace(/,/g, ""));
+    if (!Number.isFinite(n) || n < 0 || amount.trim() === "") return setMsg({ ok: false, text: "ใส่ยอดขายเป็นตัวเลข" });
+    setSaving(true);
+    const { error } = await supabase.from("daily_sales").upsert({ org_id: orgId, shop, channel, sale_date: date, amount: n }, { onConflict: "org_id,shop,channel,sale_date" });
+    setSaving(false);
+    if (error) return setMsg({ ok: false, text: error.message });
+    setMsg({ ok: true, text: `บันทึกแล้ว: ${shop} · ${channel} · ${date} = ${baht(n)}` });
+    setAmount("");
+    onSaved();
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+      <h2 className="text-base font-bold">กรอกยอดขายรายวัน</h2>
+      <p className="text-xs text-on-surface-variant">กรอกซ้ำวันเดิม ร้านเดิม ช่องทางเดิม ระบบจะเขียนทับยอดเดิม</p>
+      {msg && <p className={clsx("rounded-xl p-3 text-sm", msg.ok ? "bg-green-50 text-green-800" : "bg-error-container text-on-error-container")}>{msg.text}</p>}
+      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls()} />
+      <div className="grid grid-cols-2 gap-2">
+        <select
+          value={shop}
+          onChange={(e) => {
+            setShop(e.target.value);
+            setChannel(SHOPS.find((x) => x.name === e.target.value)?.channels[0] ?? "");
+          }}
+          className={inputCls()}
+        >
+          {SHOPS.map((x) => <option key={x.name}>{x.name}</option>)}
+        </select>
+        <select value={channel} onChange={(e) => setChannel(e.target.value)} className={inputCls()}>
+          {channels.map((c) => <option key={c}>{c}</option>)}
+        </select>
+      </div>
+      <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="ยอดขาย (บาท)" className={inputCls()} />
+      <button onClick={save} disabled={saving} className="h-11 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50">
+        {saving ? "กำลังบันทึก..." : "บันทึกยอดขาย"}
+      </button>
+    </div>
+  );
+}
+
+function TargetsForm({ orgId, month, targets, onSaved }: { orgId: string; month: string; targets: Record<string, number>; onSaved: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const rows: { org_id: string; shop: string; channel: string; month: string; target_amount: number }[] = [];
+    for (const sh of SHOPS) {
+      for (const c of sh.channels) {
+        const k = `${sh.name}|${c}`;
+        const raw = (vals[k] ?? "").replace(/,/g, "").trim();
+        if (raw === "") continue;
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 0) return setMsg({ ok: false, text: `เป้าของ ${sh.name} · ${c} ไม่ถูกต้อง` });
+        rows.push({ org_id: orgId, shop: sh.name, channel: c, month: `${month}-01`, target_amount: n });
+      }
+    }
+    if (rows.length === 0) return setMsg({ ok: false, text: "ยังไม่ได้แก้ตัวเลขช่องไหน" });
+    setSaving(true);
+    const { error } = await supabase.from("sales_targets").upsert(rows, { onConflict: "org_id,shop,channel,month" });
+    setSaving(false);
+    if (error) return setMsg({ ok: false, text: error.message });
+    setMsg({ ok: true, text: "บันทึกเป้าแล้ว" });
+    setVals({});
+    onSaved();
+  }
+
+  return (
+    <details className="rounded-2xl bg-white p-4 shadow-sm">
+      <summary className="cursor-pointer text-base font-bold">ตั้งเป้าเดือนนี้ (แก้ไข)</summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-on-surface-variant">ช่องที่ไม่แก้จะคงเป้าเดิม</p>
+        {msg && <p className={clsx("rounded-xl p-3 text-sm", msg.ok ? "bg-green-50 text-green-800" : "bg-error-container text-on-error-container")}>{msg.text}</p>}
+        {SHOPS.map((sh) => (
+          <div key={sh.name} className="space-y-2">
+            <p className="text-sm font-bold">{sh.name}</p>
+            {sh.channels.map((c) => {
+              const k = `${sh.name}|${c}`;
+              return (
+                <label key={k} className="flex items-center gap-2 text-sm">
+                  <span className="w-20 shrink-0 text-on-surface-variant">{c}</span>
+                  <input inputMode="decimal" value={vals[k] ?? String(targets[k] ?? "")} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} className="h-10 w-full rounded-xl border border-outline-variant px-3 text-right text-sm" />
+                </label>
+              );
+            })}
+          </div>
+        ))}
+        <button onClick={save} disabled={saving} className="h-11 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50">
+          {saving ? "กำลังบันทึก..." : "บันทึกเป้า"}
+        </button>
+      </div>
+    </details>
+  );
+}
+
 export default function SalesForecastPage() {
   const { profile } = useAuth();
   const supabase = useMemo(() => createClient(), []);
@@ -91,6 +203,8 @@ export default function SalesForecastPage() {
   const [actualOf, setActualOf] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const canEdit = profile?.role === "super_admin" || profile?.role === "hr";
 
   const [y, m] = month.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -131,7 +245,7 @@ export default function SalesForecastPage() {
     return () => {
       cancelled = true;
     };
-  }, [profile, supabase, month, daysInMonth]);
+  }, [profile, supabase, month, daysInMonth, refresh]);
 
   const blocks = SHOPS.map((s) => {
     const rows = s.channels.map((c) => ({ channel: c, c: calc(targetOf[`${s.name}|${c}`] ?? 0, actualOf[`${s.name}|${c}`] ?? 0, elapsed, daysInMonth) }));
@@ -177,6 +291,13 @@ export default function SalesForecastPage() {
               </div>
             </div>
           ))}
+        </>
+      )}
+
+      {canEdit && profile && (
+        <>
+          <DailyForm orgId={profile.orgId} today={today} onSaved={() => setRefresh((n) => n + 1)} />
+          <TargetsForm key={`${month}-${refresh}`} orgId={profile.orgId} month={month} targets={targetOf} onSaved={() => setRefresh((n) => n + 1)} />
         </>
       )}
     </div>
