@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import { useAuth } from "@/lib/AuthContext";
 import { createClient } from "@/lib/supabase/client";
@@ -545,6 +546,17 @@ export default function TaskBoardPage() {
           </select>
         )}
       </div>
+
+      <Link href="/goals/sales-forecast" className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm">
+        <span className="flex items-center gap-3">
+          <span className="material-symbols-outlined text-primary">trending_up</span>
+          <span>
+            <span className="block text-sm font-bold">พยากรณ์ยอดขาย</span>
+            <span className="block text-xs text-on-surface-variant">เป้ายอดขายรายเดือน เทียบยอดสะสม และคาดการณ์สิ้นเดือน</span>
+          </span>
+        </span>
+        <span className="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+      </Link>
 
       {!dept?.head_employee_id && (
         <p className="rounded-xl bg-[#fff6e5] p-3 text-xs text-on-surface">

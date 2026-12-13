@@ -1,0 +1,4 @@
+-- Owner 2026-12-13: every employee can SEE sales targets and daily sales (read-only); only admin/HR can write (policies from 0177).
+-- Applied to production:
+--   create policy sales_targets_read_org on sales_targets for select using (org_id = current_org_id());
+--   create policy daily_sales_read_org on daily_sales for select using (org_id = current_org_id());
