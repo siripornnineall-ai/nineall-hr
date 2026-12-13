@@ -93,7 +93,7 @@ export default async function SalesForecastPage({ searchParams }: { searchParams
       elapsed,
       daysInMonth
     );
-    return { name: s.name, rows, total };
+    return { name: s.name, logo: s.logo, rows, total };
   });
   const grand = calc(
     shopBlocks.reduce((a, s) => a + s.total.target, 0),
@@ -150,7 +150,11 @@ export default async function SalesForecastPage({ searchParams }: { searchParams
 
         {shopBlocks.map((s) => (
           <div key={s.name} className="overflow-hidden rounded-xl border border-outline-variant bg-white shadow-sm">
-            <h3 className="px-4 pt-4 text-base font-bold">{s.name}</h3>
+            <div className="flex items-center gap-3 px-4 pt-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.logo} alt={s.name} title={s.name} className="h-12 w-12 rounded-xl object-cover" />
+              <h3 className="sr-only">{s.name}</h3>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
@@ -162,7 +166,7 @@ export default async function SalesForecastPage({ searchParams }: { searchParams
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
                   {s.rows.map((r) => <Row key={r.channel} label={r.channel} c={r.c} />)}
-                  <Row label={`รวม ${s.name}`} c={s.total} bold />
+                  <Row label="รวมทั้งร้าน" c={s.total} bold />
                 </tbody>
               </table>
             </div>

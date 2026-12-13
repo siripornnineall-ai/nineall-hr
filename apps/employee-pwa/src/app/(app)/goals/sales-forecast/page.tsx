@@ -10,10 +10,10 @@ import { createClient } from "@/lib/supabase/client";
 // admin web; forecast = actual so far ÷ days elapsed × days in month. A channel's target carries over from the latest
 // earlier month that has one.
 
-const SHOPS: { name: string; channels: string[] }[] = [
-  { name: "Issa Apparel", channels: ["Shopee", "Facebook", "Lazada", "TikTok"] },
-  { name: "Active", channels: ["Shopee", "Facebook"] },
-  { name: "Fasonaf", channels: ["Shopee", "Facebook"] },
+const SHOPS: { name: string; logo: string; channels: string[] }[] = [
+  { name: "Issa Apparel", logo: "/shop-issa-apparel.png", channels: ["Shopee", "Facebook", "Lazada", "TikTok"] },
+  { name: "Active", logo: "/shop-active.png", channels: ["Shopee", "Facebook"] },
+  { name: "Fasonaf", logo: "/shop-fasonaf.png", channels: ["Shopee", "Facebook"] },
 ];
 
 const baht = (n: number) => Math.round(n).toLocaleString("th-TH");
@@ -336,7 +336,7 @@ export default function SalesForecastPage() {
 
   const blocks = SHOPS.map((s) => {
     const rows = s.channels.map((c) => ({ channel: c, c: calc(targetOf[`${s.name}|${c}`] ?? 0, actualOf[`${s.name}|${c}`] ?? 0, elapsed, daysInMonth) }));
-    return { name: s.name, rows, total: calc(rows.reduce((a, r) => a + r.c.target, 0), rows.reduce((a, r) => a + r.c.actual, 0), elapsed, daysInMonth) };
+    return { name: s.name, logo: s.logo, rows, total: calc(rows.reduce((a, r) => a + r.c.target, 0), rows.reduce((a, r) => a + r.c.actual, 0), elapsed, daysInMonth) };
   });
   const grand = calc(blocks.reduce((a, b) => a + b.total.target, 0), blocks.reduce((a, b) => a + b.total.actual, 0), elapsed, daysInMonth);
 
@@ -369,12 +369,16 @@ export default function SalesForecastPage() {
           </div>
           {blocks.map((b) => (
             <div key={b.name} className="rounded-2xl bg-white p-4 shadow-sm">
-              <h2 className="mb-1 text-base font-bold">{b.name}</h2>
+              <div className="mb-1 flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={b.logo} alt={b.name} title={b.name} className="h-12 w-12 rounded-xl object-cover" />
+                <h2 className="sr-only">{b.name}</h2>
+              </div>
               <div className="divide-y divide-outline-variant/50">
                 {b.rows.map((r) => (
                   <Line key={r.channel} label={r.channel} c={r.c} elapsed={elapsed} />
                 ))}
-                <Line label={`รวม ${b.name}`} c={b.total} elapsed={elapsed} bold />
+                <Line label="รวมทั้งร้าน" c={b.total} elapsed={elapsed} bold />
               </div>
             </div>
           ))}
