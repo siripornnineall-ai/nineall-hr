@@ -81,7 +81,7 @@ export function AnalysisClient() {
   const [search, setSearch] = useState("");
 
   const orgId = profile?.orgId;
-  const canImport = profile?.role === "super_admin" || profile?.role === "hr"; // the database only lets admin/HR write
+  const canImport = !!profile; // everyone can import (owner 2026-12-13); the database lets any employee insert/update, only admin/HR delete
   const load = useCallback(async () => {
     if (!orgId) return;
     try {
@@ -211,7 +211,7 @@ export function AnalysisClient() {
       {!hasData && tab !== "import" && (
         <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
           <p className="font-bold">ยังไม่มีข้อมูล</p>
-          <p className="mt-1 text-sm text-on-surface-variant">{canImport ? "ไปที่แท็บ “นำเข้าไฟล์” แล้วอัปโหลดไฟล์คำสั่งซื้อ / แอด Facebook ก่อน" : "ซุปเปอร์แอดมิน/HR ต้องนำเข้าไฟล์ยอดขายก่อน"}</p>
+          <p className="mt-1 text-sm text-on-surface-variant">{canImport ? "ไปที่แท็บ “นำเข้าไฟล์” แล้วอัปโหลดไฟล์คำสั่งซื้อ / แอด Facebook ก่อน" : "ยังไม่มีข้อมูลยอดขาย"}</p>
         </div>
       )}
 

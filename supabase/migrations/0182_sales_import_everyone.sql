@@ -1,0 +1,2 @@
+-- Owner 2026-12-13: every employee can import sales files: insert/update policies (org_id = current_org_id()) on sales_order_lines, ad_daily,
+-- order_settlements. Deletes and sales_ai_insights writes stay admin/HR only. Applied to production.
