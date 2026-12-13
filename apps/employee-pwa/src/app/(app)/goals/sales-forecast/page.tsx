@@ -350,6 +350,17 @@ export default function SalesForecastPage() {
         <p className="text-xs text-on-surface-variant">ยอดสะสมเทียบเป้า และคาดการณ์ยอดสิ้นเดือนของแต่ละร้าน</p>
       </div>
 
+      <Link href="/goals/sales-forecast/analysis" className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm">
+        <span className="flex items-center gap-3">
+          <span className="material-symbols-outlined text-primary">insights</span>
+          <span>
+            <span className="block text-sm font-bold">วิเคราะห์ยอดขายเชิงลึก</span>
+            <span className="block text-xs text-on-surface-variant">สินค้าขายดี โฆษณา ค่าธรรมเนียม และข้อคิดเพื่อให้ถึงเป้า</span>
+          </span>
+        </span>
+        <span className="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+      </Link>
+
       <div className="flex items-center justify-center gap-3">
         <button onClick={() => setMonth(shiftMonth(month, -1))} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold">‹</button>
         <span className="min-w-[8rem] text-center text-base font-bold">{monthLabel(month)}</span>

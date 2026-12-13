@@ -1,0 +1,3 @@
+-- Owner 2026-12-13: every employee can SEE the sales analysis data in the employee app (read-only):
+-- select policies (org_id = current_org_id()) on sales_order_lines, ad_daily, order_settlements, sales_ai_insights. Writes stay admin/HR only (0180).
+-- Applied to production. No customer name/phone/address is stored in these tables.
