@@ -1,0 +1,2 @@
+-- Owner 2026-12-13: every employee can enter / correct daily sales (insert + update policies on daily_sales for org members,
+-- daily_sales.updated_by = auth.uid() via trigger). Targets and deletes stay admin/HR only. Applied to production.

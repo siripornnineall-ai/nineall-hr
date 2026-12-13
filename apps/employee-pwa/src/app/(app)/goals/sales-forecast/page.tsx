@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { useAuth } from "@/lib/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 
-// Read-only month-end sales forecast (owner 2026-12-13: everyone can see it). Numbers are entered by admin/HR in the
+// Month-end sales forecast (owner 2026-12-13: everyone can see it and enter daily sales; only admin/HR edit targets). Numbers are entered by admin/HR in the
 // admin web; forecast = actual so far ÷ days elapsed × days in month. A channel's target carries over from the latest
 // earlier month that has one.
 
@@ -85,7 +85,7 @@ function inputCls() {
   return "h-11 w-full rounded-xl border border-outline-variant bg-white px-3 text-sm";
 }
 
-// Only super_admin / hr see these (the database enforces the same rule).
+// Daily sales: everyone can enter (owner 2026-12-13). Targets: only super_admin / hr (the database enforces both).
 function DailyForm({ orgId, today, onSaved }: { orgId: string; today: string; onSaved: () => void }) {
   const supabase = useMemo(() => createClient(), []);
   const [date, setDate] = useState(today);
@@ -294,11 +294,9 @@ export default function SalesForecastPage() {
         </>
       )}
 
+      {profile && <DailyForm orgId={profile.orgId} today={today} onSaved={() => setRefresh((n) => n + 1)} />}
       {canEdit && profile && (
-        <>
-          <DailyForm orgId={profile.orgId} today={today} onSaved={() => setRefresh((n) => n + 1)} />
-          <TargetsForm key={`${month}-${refresh}`} orgId={profile.orgId} month={month} targets={targetOf} onSaved={() => setRefresh((n) => n + 1)} />
-        </>
+        <TargetsForm key={`${month}-${refresh}`} orgId={profile.orgId} month={month} targets={targetOf} onSaved={() => setRefresh((n) => n + 1)} />
       )}
     </div>
   );
