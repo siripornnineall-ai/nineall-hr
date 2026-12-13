@@ -137,6 +137,93 @@ function DailyForm({ orgId, today, onSaved }: { orgId: string; today: string; on
   );
 }
 
+// "Total so far this month": the owner already has a running total per channel and does not want to key in every day.
+// The total is stored on day 1 of the month (= entered total minus what is already entered for days 2..selected date),
+// so month total / forecast come out right; daily entries after that date simply add on top.
+function CumulativeForm({ orgId, today, onSaved }: { orgId: string; today: string; onSaved: () => void }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [date, setDate] = useState(today);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const monthKey = date.slice(0, 7);
+    const first = `${monthKey}-01`;
+    const entries: { shop: string; channel: string; total: number }[] = [];
+    for (const sh of SHOPS) {
+      for (const c of sh.channels) {
+        const raw = (vals[`${sh.name}|${c}`] ?? "").replace(/,/g, "").trim();
+        if (raw === "") continue;
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 0) return setMsg({ ok: false, text: `ยอดของ ${sh.name} · ${c} ไม่ถูกต้อง` });
+        entries.push({ shop: sh.name, channel: c, total: n });
+      }
+    }
+    if (entries.length === 0) return setMsg({ ok: false, text: "ยังไม่ได้กรอกยอดช่องไหนเลย" });
+    setSaving(true);
+    const day2 = `${monthKey}-02`;
+    const { data: others, error: e1 } =
+      date > first
+        ? await supabase.from("daily_sales").select("shop, channel, amount").eq("org_id", orgId).gte("sale_date", day2).lte("sale_date", date).limit(2000)
+        : { data: [], error: null };
+    if (e1) {
+      setSaving(false);
+      return setMsg({ ok: false, text: e1.message });
+    }
+    const sumOthers: Record<string, number> = {};
+    for (const r of others ?? []) sumOthers[`${r.shop}|${r.channel}`] = (sumOthers[`${r.shop}|${r.channel}`] ?? 0) + Number(r.amount);
+    const rows: { org_id: string; shop: string; channel: string; sale_date: string; amount: number }[] = [];
+    for (const e of entries) {
+      const rest = sumOthers[`${e.shop}|${e.channel}`] ?? 0;
+      if (e.total < rest) {
+        setSaving(false);
+        return setMsg({ ok: false, text: `${e.shop} · ${e.channel}: ยอดสะสม ${baht(e.total)} น้อยกว่ายอดรายวันที่กรอกไว้แล้ว (${baht(rest)}) ตรวจตัวเลขอีกครั้ง` });
+      }
+      rows.push({ org_id: orgId, shop: e.shop, channel: e.channel, sale_date: first, amount: e.total - rest });
+    }
+    const { error } = await supabase.from("daily_sales").upsert(rows, { onConflict: "org_id,shop,channel,sale_date" });
+    setSaving(false);
+    if (error) return setMsg({ ok: false, text: error.message });
+    setMsg({ ok: true, text: `บันทึกยอดสะสมถึงวันที่ ${date} แล้ว ${rows.length} ช่องทาง` });
+    setVals({});
+    onSaved();
+  }
+
+  return (
+    <details className="rounded-2xl bg-white p-4 shadow-sm">
+      <summary className="cursor-pointer text-base font-bold">กรอกยอดสะสมตั้งแต่ต้นเดือน (ใส่ทีเดียว)</summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-on-surface-variant">
+          ใส่ยอดรวมตั้งแต่วันที่ 1 ถึงวันที่เลือก ของแต่ละช่องทาง (ไม่ต้องกรอกทีละวัน) ช่องที่ไม่ใส่จะไม่เปลี่ยน หลังจากนั้นกรอกยอดรายวันต่อได้ตามปกติ
+        </p>
+        {msg && <p className={clsx("rounded-xl p-3 text-sm", msg.ok ? "bg-green-50 text-green-800" : "bg-error-container text-on-error-container")}>{msg.text}</p>}
+        <label className="block text-sm">
+          <span className="text-on-surface-variant">ยอดสะสมถึงวันที่</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls()} />
+        </label>
+        {SHOPS.map((sh) => (
+          <div key={sh.name} className="space-y-2">
+            <p className="text-sm font-bold">{sh.name}</p>
+            {sh.channels.map((c) => {
+              const k = `${sh.name}|${c}`;
+              return (
+                <label key={k} className="flex items-center gap-2 text-sm">
+                  <span className="w-20 shrink-0 text-on-surface-variant">{c}</span>
+                  <input inputMode="decimal" value={vals[k] ?? ""} onChange={(e) => setVals((v) => ({ ...v, [k]: e.target.value }))} placeholder="ยอดสะสม" className="h-10 w-full rounded-xl border border-outline-variant px-3 text-right text-sm" />
+                </label>
+              );
+            })}
+          </div>
+        ))}
+        <button onClick={save} disabled={saving} className="h-11 w-full rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50">
+          {saving ? "กำลังบันทึก..." : "บันทึกยอดสะสม"}
+        </button>
+      </div>
+    </details>
+  );
+}
+
 function TargetsForm({ orgId, month, targets, onSaved }: { orgId: string; month: string; targets: Record<string, number>; onSaved: () => void }) {
   const supabase = useMemo(() => createClient(), []);
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -294,6 +381,7 @@ export default function SalesForecastPage() {
         </>
       )}
 
+      {profile && <CumulativeForm orgId={profile.orgId} today={today} onSaved={() => setRefresh((n) => n + 1)} />}
       {profile && <DailyForm orgId={profile.orgId} today={today} onSaved={() => setRefresh((n) => n + 1)} />}
       {canEdit && profile && (
         <TargetsForm key={`${month}-${refresh}`} orgId={profile.orgId} month={month} targets={targetOf} onSaved={() => setRefresh((n) => n + 1)} />
