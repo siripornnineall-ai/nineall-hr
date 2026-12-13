@@ -24,6 +24,7 @@ const NAV_ITEMS: { href: string; label: string; icon: string; roles?: UserRole[]
   { href: "/org-chart", label: "ผังองค์กร", icon: "account_tree" },
   { href: "/reviews", label: "ประเมินผลงาน", icon: "military_tech" },
   { href: "/goals", label: "เป้าหมาย & KPI", icon: "flag" },
+  { href: "/sales-forecast", label: "พยากรณ์ยอดขาย", icon: "trending_up", roles: ["super_admin", "hr"] },
   { href: CONTENT_PLANNER_URL, label: "Content Planner", icon: "calendar_month", roles: ["super_admin", "hr"], external: true },
   { href: "/payroll", label: "Payroll", icon: "payments", roles: ["super_admin", "hr"] },
   { href: "/reports", label: "รายงานสรุป", icon: "assessment", roles: ["super_admin", "hr"] },

@@ -1,0 +1,6 @@
+-- Sales forecast (owner 2026-12-13): monthly targets per shop+channel and daily sales per shop+channel, admin/HR only.
+-- Shops: Issa Apparel (Shopee, Facebook, Lazada, TikTok), Active (Shopee, Facebook), Fasonaf (Shopee, Facebook).
+-- Applied to production; Dec 2026 targets seeded (Issa 4.8M/1.55M/250k/350k, Active 450k/350k, Fasonaf 800k/650k).
+--   sales_targets(org_id, shop, channel, month date (1st of month), target_amount) unique (org_id, shop, channel, month)
+--   daily_sales(org_id, shop, channel, sale_date, amount) unique (org_id, shop, channel, sale_date)
+--   RLS: org_id = current_org_id() and is_admin_or_hr() for all operations.
