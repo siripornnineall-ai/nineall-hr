@@ -1,0 +1,7 @@
+-- Sales analysis (owner 2026-12-13). Applied to production. Admin/HR only (RLS: org_id = current_org_id() and is_admin_or_hr()).
+--   sales_order_lines(org_id, platform shopee|lazada|tiktok|facebook, shop, order_id, line_no, order_date, product, product_key, variant,
+--                     qty, gross, net, status completed|cancelled|returned|pending, source, needs_review)  unique (org_id, platform, order_id, line_no)
+--   ad_daily(org_id, shop, platform, report_date, campaign, spend, impressions, clicks, purchases, purchase_value) unique (org_id, shop, platform, report_date, campaign)
+--   order_settlements(org_id, platform, shop, order_id, order_date, gross, discount, refund, revenue, fees_total, commission, affiliate, shipping, payout)
+--   sales_ai_insights(org_id, month YYYY-MM, title, body, created_at, created_by)  -- written by Claude on request, shown in the dashboard
+-- Customer name / phone / address are never stored: the import (apps/admin-web/src/lib/salesImport) reads only product, price, qty, date, status and fee columns.

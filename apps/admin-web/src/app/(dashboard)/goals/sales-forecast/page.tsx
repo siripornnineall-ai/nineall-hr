@@ -128,6 +128,19 @@ export default async function SalesForecastPage({ searchParams }: { searchParams
         <Link href="/goals" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
           <span className="material-symbols-outlined text-[18px]">arrow_back</span> กลับไปหน้าบอร์ดงาน & KPI
         </Link>
+        <Link
+          href="/goals/sales-forecast/analysis"
+          className="flex items-center justify-between rounded-xl border border-outline-variant bg-white px-5 py-4 shadow-sm transition-colors hover:bg-surface-container"
+        >
+          <span className="flex items-center gap-3">
+            <span className="material-symbols-outlined text-primary">insights</span>
+            <span>
+              <span className="block text-sm font-bold">วิเคราะห์ยอดขายเชิงลึก</span>
+              <span className="block text-xs text-on-surface-variant">นำเข้าไฟล์ Shopee / Lazada / TikTok / แอด Facebook แล้วดูสินค้า โฆษณา ค่าธรรมเนียม และข้อคิดเพื่อให้ถึงเป้า</span>
+            </span>
+          </span>
+          <span className="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+        </Link>
         <div className="flex flex-wrap items-center gap-3">
           <Link href={`/goals/sales-forecast?month=${shiftMonth(month, -1)}`} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold">‹</Link>
           <span className="min-w-[9rem] text-center text-base font-bold">{monthLabel(month)}</span>
