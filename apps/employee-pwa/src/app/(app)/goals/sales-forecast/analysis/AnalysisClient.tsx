@@ -5,6 +5,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line as RLine, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useAuth } from "@/lib/AuthContext";
+import { UploadPanel } from "./UploadPanel";
 import { createClient } from "@/lib/supabase/client";
 import {
   PLATFORMS, PLATFORM_COLOR, PLATFORM_LABEL, adsByDay, baht, buildInsights, byCampaign, byDay, byMonth, byProduct, byWeekday, daysInMonth, monthLabel,
@@ -23,6 +24,7 @@ const TABS = [
   { k: "ads", label: "โฆษณา" },
   { k: "fees", label: "ค่าธรรมเนียม" },
   { k: "insights", label: "ข้อคิด" },
+  { k: "import", label: "นำเข้าไฟล์" },
 ] as const;
 type Tab = (typeof TABS)[number]["k"];
 
@@ -79,6 +81,7 @@ export function AnalysisClient() {
   const [search, setSearch] = useState("");
 
   const orgId = profile?.orgId;
+  const canImport = profile?.role === "super_admin" || profile?.role === "hr"; // the database only lets admin/HR write
   const load = useCallback(async () => {
     if (!orgId) return;
     try {
@@ -181,14 +184,14 @@ export function AnalysisClient() {
       {error && <p className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">โหลดข้อมูลไม่สำเร็จ: {error}</p>}
 
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.k !== "import" || canImport).map((t) => (
           <button key={t.k} onClick={() => setTab(t.k)} className={clsx("shrink-0 rounded-full px-4 py-2 text-sm font-bold", tab === t.k ? "bg-primary text-white" : "bg-white text-on-surface-variant shadow-sm")}>
             {t.label}
           </button>
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      {tab !== "import" && <div className="flex flex-wrap gap-2">
         <select value={month} onChange={(e) => setMonth(e.target.value)} className={selectCls}>
           <option value="all">ทุกเดือน</option>
           {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
@@ -201,12 +204,14 @@ export function AnalysisClient() {
           <option value="all">ทุกช่องทาง</option>
           {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_LABEL[p]}</option>)}
         </select>
-      </div>
+      </div>}
 
-      {!hasData && (
+      {tab === "import" && canImport && orgId && <UploadPanel orgId={orgId} onImported={() => void load()} />}
+
+      {!hasData && tab !== "import" && (
         <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
           <p className="font-bold">ยังไม่มีข้อมูล</p>
-          <p className="mt-1 text-sm text-on-surface-variant">ซุปเปอร์แอดมิน/HR ต้องนำเข้าไฟล์ยอดขายในเว็บแอดมินก่อน (เมนู เป้าหมาย &amp; KPI → วิเคราะห์ยอดขายเชิงลึก)</p>
+          <p className="mt-1 text-sm text-on-surface-variant">{canImport ? "ไปที่แท็บ “นำเข้าไฟล์” แล้วอัปโหลดไฟล์คำสั่งซื้อ / แอด Facebook ก่อน" : "ซุปเปอร์แอดมิน/HR ต้องนำเข้าไฟล์ยอดขายก่อน"}</p>
         </div>
       )}
 
