@@ -125,10 +125,13 @@ export default async function SalesForecastPage({ searchParams }: { searchParams
     <>
       <Topbar title="พยากรณ์ยอดขาย" subtitle="ยอดสะสมเทียบเป้า และคาดการณ์ยอดสิ้นเดือนของแต่ละร้าน" />
       <div className="space-y-5 p-4 md:p-8">
+        <Link href="/goals" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+          <span className="material-symbols-outlined text-[18px]">arrow_back</span> กลับไปหน้าบอร์ดงาน & KPI
+        </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/sales-forecast?month=${shiftMonth(month, -1)}`} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold">‹</Link>
+          <Link href={`/goals/sales-forecast?month=${shiftMonth(month, -1)}`} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold">‹</Link>
           <span className="min-w-[9rem] text-center text-base font-bold">{monthLabel(month)}</span>
-          <Link href={`/sales-forecast?month=${shiftMonth(month, 1)}`} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold">›</Link>
+          <Link href={`/goals/sales-forecast?month=${shiftMonth(month, 1)}`} className="rounded-lg border border-outline-variant bg-white px-3 py-1.5 text-sm font-semibold">›</Link>
           <span className="text-sm text-on-surface-variant">
             ผ่านมา {elapsed} จาก {daysInMonth} วัน · คาดการณ์ = ยอดสะสม ÷ จำนวนวันที่ผ่านมา × {daysInMonth}
           </span>

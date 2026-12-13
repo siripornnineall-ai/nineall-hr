@@ -33,7 +33,7 @@ export async function saveDailySalesAction(_prev: SalesActionState, formData: Fo
     .upsert({ org_id: user.orgId, shop, channel, sale_date: date, amount }, { onConflict: "org_id,shop,channel,sale_date" });
   if (error) return { error: error.message };
 
-  revalidatePath("/sales-forecast");
+  revalidatePath("/goals/sales-forecast");
   return { ok: `บันทึกแล้ว: ${shop} · ${channel} · ${date}` };
 }
 
@@ -61,6 +61,6 @@ export async function saveSalesTargetsAction(_prev: SalesActionState, formData: 
   const { error } = await supabase.from("sales_targets").upsert(rows, { onConflict: "org_id,shop,channel,month" });
   if (error) return { error: error.message };
 
-  revalidatePath("/sales-forecast");
+  revalidatePath("/goals/sales-forecast");
   return { ok: "บันทึกเป้าแล้ว" };
 }

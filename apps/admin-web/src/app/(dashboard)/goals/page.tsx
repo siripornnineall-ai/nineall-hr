@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/Topbar";
@@ -28,7 +29,22 @@ export default async function GoalsPage() {
   return (
     <>
       <Topbar title="บอร์ดงาน & KPI" subtitle="งานของแต่ละแผนกแบบ Trello · หัวหน้าแผนกเป็นผู้อนุมัติ · คะแนนผลงานเป็น %" />
-      <div className="p-4 md:p-8">
+      <div className="space-y-4 p-4 md:p-8">
+        {canManage && (
+          <Link
+            href="/goals/sales-forecast"
+            className="flex items-center justify-between rounded-xl border border-outline-variant bg-white px-5 py-4 shadow-sm transition-colors hover:bg-surface-container"
+          >
+            <span className="flex items-center gap-3">
+              <span className="material-symbols-outlined text-primary">trending_up</span>
+              <span>
+                <span className="block text-sm font-bold">พยากรณ์ยอดขาย</span>
+                <span className="block text-xs text-on-surface-variant">เป้ายอดขายรายเดือนของ 3 ร้าน เทียบยอดสะสม และคาดการณ์สิ้นเดือน</span>
+              </span>
+            </span>
+            <span className="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+          </Link>
+        )}
         <TaskBoardAdmin
           orgId={user.orgId}
           myEmployeeId={user.employeeId}
