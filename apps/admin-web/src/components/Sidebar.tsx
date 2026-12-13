@@ -6,7 +6,10 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import type { UserRole } from "@nineall-hr/shared-types";
 
-const NAV_ITEMS: { href: string; label: string; icon: string; roles?: UserRole[] }[] = [
+// Opens the Content Planner (a separate page that lives outside this app) in a new tab; private link, needs a Claude sign-in.
+const CONTENT_PLANNER_URL = "https://claude.ai/artifact/JGTWwXGqwHn74bw6aQ1by6";
+
+const NAV_ITEMS: { href: string; label: string; icon: string; roles?: UserRole[]; external?: boolean }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/employees", label: "Employees", icon: "group" },
   { href: "/attendance", label: "Attendance", icon: "schedule" },
@@ -21,6 +24,7 @@ const NAV_ITEMS: { href: string; label: string; icon: string; roles?: UserRole[]
   { href: "/org-chart", label: "ผังองค์กร", icon: "account_tree" },
   { href: "/reviews", label: "ประเมินผลงาน", icon: "military_tech" },
   { href: "/goals", label: "เป้าหมาย & KPI", icon: "flag" },
+  { href: CONTENT_PLANNER_URL, label: "Content Planner", icon: "calendar_month", roles: ["super_admin", "hr"], external: true },
   { href: "/payroll", label: "Payroll", icon: "payments", roles: ["super_admin", "hr"] },
   { href: "/reports", label: "รายงานสรุป", icon: "assessment", roles: ["super_admin", "hr"] },
   { href: "/announcements", label: "ประกาศ", icon: "campaign" },
@@ -45,6 +49,21 @@ export function Sidebar({ role, fullName, roleLabel }: { role: UserRole; fullNam
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-2">
         {items.map((item) => {
+          if (item.external) {
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center rounded-lg px-4 py-3 text-sm font-semibold text-white/60 transition-all hover:bg-white/5 hover:text-white"
+              >
+                <span className="material-symbols-outlined mr-3 text-[20px]">{item.icon}</span>
+                {item.label}
+                <span className="material-symbols-outlined ml-auto text-[16px]">open_in_new</span>
+              </a>
+            );
+          }
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
           return (
             <Link
