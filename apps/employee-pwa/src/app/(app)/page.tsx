@@ -197,6 +197,7 @@ export default function HomePage() {
           <QuickLink href="/shift-swap" icon="swap_horiz" label={t("สลับกะ")} />
           <QuickLink href="/holiday-swap" icon="event_repeat" label={t("สลับวันหยุด นขต.")} />
           <QuickLink href="/day-off-swap" icon="published_with_changes" label={t("สลับวันหยุดประจำ")} />
+          <QuickLink href="/ot-roster" icon="event_available" label={t("บอร์ดเวร OT")} />
           <QuickLink href="/calendar" icon="calendar_month" label={t("ปฏิทิน")} />
           <QuickLink href="/certificate" icon="workspace_premium" label={t("ใบรับรอง")} />
           <QuickLink href="/colleagues" icon="groups" label={t("เพื่อนร่วมงาน")} />

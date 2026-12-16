@@ -1,0 +1,6 @@
+-- OT roster board (owner 2026-12-16). Applied to production.
+--   ot_roster_slots(org_id, weekday 1=Mon..7=Sun, slot lunch 12:00-13:00 | evening 18:00-20:00, employee_id) — weekly template, seeded from the owner's list
+--   ot_roster_swaps(requester_id, partner_id, req_date, req_slot, partner_date?, partner_slot?, note, status pending|accepted|rejected|cancelled)
+--   RLS: everyone in the org reads; a person inserts only in their own name; partner answers, requester cancels, admin/HR any; template edits admin/HR.
+--   guard_ot_swap_insert (must hold the slot, no past dates), guard_ot_swap_update (only status changes; who may answer), notify_ot_swap (push to partner / requester).
+-- Board is a schedule only: OT pay still comes from real clock-out (auto OT).
