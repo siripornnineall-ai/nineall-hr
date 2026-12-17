@@ -113,10 +113,13 @@ export default function OtRosterPage() {
         ids.add(x.requester_id);
         ids.add(x.partner_id);
       });
-      const { data: emps } = ids.size ? await supabase.from("employees").select("id, nickname, first_name").in("id", [...ids]) : { data: [] };
+      // names of colleagues come from the directory function (employees rows of other people are not readable directly)
+      const { data: emps } = await supabase.rpc("get_colleague_directory");
       if (cancelled) return;
       const map: Record<string, Person> = {};
-      (emps ?? []).forEach((e) => (map[e.id] = { id: e.id, name: e.nickname || e.first_name }));
+      (emps ?? []).forEach((e: { employee_id: string; nickname: string | null; first_name: string }) => {
+        if (ids.has(e.employee_id)) map[e.employee_id] = { id: e.employee_id, name: e.nickname || e.first_name };
+      });
       setPeople(map);
       setTemplate((t ?? []) as SlotRow[]);
       setSwaps((s ?? []) as Swap[]);
