@@ -29,6 +29,8 @@ interface LeaveRequestRow {
   end_time: string | null;
   status: string;
   approval_stage: string | null;
+  approvals_given?: number | null;
+  approvals_required?: number | null;
   leave_types: { name_th: string } | null;
 }
 
@@ -45,6 +47,11 @@ const STATUS_TH: Record<string, string> = { pending: t("รออนุมัต
 function statusLabel(status: string, stage: string | null): string {
   if (status === "pending" && stage === "manager") return t("รอหัวหน้าอนุมัติ");
   if (status === "pending" && stage === "hr") return t("รอ HR อนุมัติ");
+  // 2-of-3 vote (migration 0184): stage comes in as "voting:<given>/<required>"
+  if (status === "pending" && stage?.startsWith("voting")) {
+    const count = stage.split(":")[1];
+    return count ? `${t("รออนุมัติ")} (${count})` : t("รออนุมัติ");
+  }
   return STATUS_TH[status] ?? status;
 }
 const STATUS_CLASS: Record<string, string> = {
@@ -89,7 +96,7 @@ export default function LeavePage() {
         .order("effective_date", { ascending: false }),
       supabase
         .from("leave_requests")
-        .select("id, start_date, end_date, total_days, unit, start_time, end_time, status, approval_stage, leave_types(name_th)")
+        .select("id, start_date, end_date, total_days, unit, start_time, end_time, status, approval_stage, approvals_given, approvals_required, leave_types(name_th)")
         .eq("employee_id", profile.employeeId)
         .order("created_at", { ascending: false })
         .limit(20),
@@ -476,7 +483,7 @@ export default function LeavePage() {
                   {r.start_date} - {r.end_date} ({formatLeaveDuration(r.unit, r.total_days, r.start_time, r.end_time)})
                 </p>
               </div>
-              <span className={clsx("shrink-0 text-xs font-bold", STATUS_CLASS[r.status])}>{t(statusLabel(r.status, r.approval_stage))}</span>
+              <span className={clsx("shrink-0 text-xs font-bold", STATUS_CLASS[r.status])}>{statusLabel(r.status, r.approval_stage === "voting" ? `voting:${r.approvals_given ?? 0}/${r.approvals_required ?? 2}` : r.approval_stage)}</span>
             </div>
           ))}
         </div>

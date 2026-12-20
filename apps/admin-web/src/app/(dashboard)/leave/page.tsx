@@ -37,7 +37,7 @@ export default async function LeavePage({
   let leaveQuery = supabase
     .from("leave_requests")
     .select(
-      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, photo_url, manager_employee_id), leave_types(name_th)"
+      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, photo_url, manager_employee_id), leave_types(name_th)"
     )
     .eq("org_id", user.orgId)
     .neq("approval_stage", "manager")
@@ -87,7 +87,26 @@ export default async function LeavePage({
     const emp = r.employees as unknown as { manager_employee_id: string | null } | null;
     return (r.manager_decided_by as string | null) ?? emp?.manager_employee_id ?? null;
   };
-  const managerIds = Array.from(new Set((data ?? []).map(managerIdOf).filter((id): id is string => !!id)));
+  // 2-of-3 vote (migration 0184): who has voted what on the pending requests listed here.
+  const votingIds = (data ?? []).filter((r) => r.status === "pending" && r.approval_stage === "voting").map((r) => r.id);
+  const { data: voteSteps } =
+    votingIds.length > 0
+      ? await supabase
+          .from("approval_steps")
+          .select("request_id, approver_employee_id, approver_role, status, step_order")
+          .eq("request_type", "leave")
+          .in("request_id", votingIds)
+          .order("step_order")
+      : { data: [] };
+  const votes = (voteSteps ?? []) as { request_id: string; approver_employee_id: string | null; approver_role: string; status: string }[];
+  const managerIds = Array.from(
+    new Set(
+      (data ?? [])
+        .map(managerIdOf)
+        .concat(votes.map((v) => v.approver_employee_id))
+        .filter((id): id is string => !!id)
+    )
+  );
   const { data: managerPeople } =
     managerIds.length > 0 ? await supabase.rpc("get_employees_basic_info", { p_employee_ids: managerIds }) : { data: [] };
   const managerNameById = new Map<string, string>(
@@ -111,6 +130,12 @@ export default async function LeavePage({
       durationLabel: formatLeaveDuration(r.unit as string | null, Number(r.total_days), r.start_time as string | null, r.end_time as string | null),
       status: r.status,
       approvalStage: (r.approval_stage as string | null) ?? "hr",
+      approvalsGiven: Number(r.approvals_given ?? 0),
+      approvalsRequired: r.approvals_required == null ? null : Number(r.approvals_required),
+      votes: votes
+        .filter((v) => v.request_id === r.id)
+        .map((v) => ({ name: (v.approver_employee_id && managerNameById.get(v.approver_employee_id)) || "-", role: v.approver_role, status: v.status })),
+      myVote: votes.find((v) => v.request_id === r.id && v.approver_employee_id === user.employeeId)?.status ?? null,
       managerName: managerId ? (managerNameById.get(managerId) ?? null) : null,
       managerDecision: (r.manager_decision as string | null) ?? null,
       managerComment: (r.manager_comment as string | null) ?? null,

@@ -22,6 +22,11 @@ const STATUS_TH: Record<string, string> = { pending: t("รออนุมัต
 function statusLabel(status: string, stage: string | null): string {
   if (status === "pending" && stage === "manager") return t("รอหัวหน้าอนุมัติ");
   if (status === "pending" && stage === "hr") return t("รอ HR อนุมัติ");
+  // 2-of-3 vote (migration 0184): stage comes in as "voting:<given>/<required>"
+  if (status === "pending" && stage?.startsWith("voting")) {
+    const count = stage.split(":")[1];
+    return count ? `${t("รออนุมัติ")} (${count})` : t("รออนุมัติ");
+  }
   return STATUS_TH[status] ?? status;
 }
 const STATUS_CLASS: Record<string, string> = {
@@ -43,7 +48,7 @@ export default function RequestsPage() {
     const [{ data: leave }, { data: ot }] = await Promise.all([
       supabase
         .from("leave_requests")
-        .select("id, start_date, end_date, total_days, unit, start_time, end_time, status, approval_stage, created_at, leave_types(name_th)")
+        .select("id, start_date, end_date, total_days, unit, start_time, end_time, status, approval_stage, approvals_given, approvals_required, created_at, leave_types(name_th)")
         .eq("employee_id", profile.employeeId)
         .order("created_at", { ascending: false })
         .limit(30),
@@ -61,7 +66,7 @@ export default function RequestsPage() {
       title: (r.leave_types as unknown as { name_th: string } | null)?.name_th ?? t("ลางาน"),
       detail: `${r.start_date} - ${r.end_date} (${formatLeaveDuration(r.unit as string | null, Number(r.total_days), r.start_time as string | null, r.end_time as string | null)})`,
       status: r.status,
-      stage: r.approval_stage,
+      stage: r.approval_stage === "voting" ? `voting:${r.approvals_given ?? 0}/${r.approvals_required ?? 2}` : r.approval_stage,
       createdAt: r.created_at,
     }));
     const otRows: RequestRow[] = (ot ?? []).map((r) => ({

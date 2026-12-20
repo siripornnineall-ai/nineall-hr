@@ -5,6 +5,9 @@ import { Badge } from "@/components/Badge";
 import { Avatar } from "@/components/Avatar";
 import { decideLeaveRequest, deleteLeaveRequestAction, updateLeaveRequestAction } from "./actions";
 
+const ROLE_TH: Record<string, string> = { manager: "หัวหน้า", hr: "HR", super_admin: "ผู้บริหาร" };
+const VOTE_TH: Record<string, string> = { approved: "✓", rejected: "✗", pending: "รอ", cancelled: "–" };
+
 const STATUS_BADGE: Record<string, { tone: "success" | "warning" | "danger" | "neutral"; label: string }> = {
   pending: { tone: "warning", label: "รออนุมัติ" },
   approved: { tone: "success", label: "อนุมัติแล้ว" },
@@ -22,6 +25,10 @@ interface LeaveRowData {
   durationLabel: string;
   status: string;
   approvalStage: string;
+  approvalsGiven?: number;
+  approvalsRequired?: number | null;
+  votes?: { name: string; role: string; status: string }[];
+  myVote?: string | null;
   managerName: string | null;
   managerDecision: string | null;
   managerComment: string | null;
@@ -54,9 +61,15 @@ export function LeaveRow({ row, leaveTypes }: { row: LeaveRowData; leaveTypes: {
   }
   // While pending, the badge says whose turn it is in the two-step flow.
   const waitingOnManager = row.status === "pending" && row.approvalStage === "manager";
+  const voting = row.status === "pending" && row.approvalStage === "voting";
+  const alreadyVoted = voting && !!row.myVote && row.myVote !== "pending";
+  const notAVoter = voting && !row.myVote;
   const badge =
     row.status === "pending"
-      ? { tone: "warning" as const, label: waitingOnManager ? "รอหัวหน้าอนุมัติ" : "รอ HR อนุมัติ" }
+      ? {
+          tone: "warning" as const,
+          label: voting ? `รออนุมัติ ${row.approvalsGiven ?? 0}/${row.approvalsRequired ?? 2}` : waitingOnManager ? "รอหัวหน้าอนุมัติ" : "รอ HR อนุมัติ",
+        }
       : (STATUS_BADGE[row.status] ?? { tone: "neutral" as const, label: row.status });
 
   function save() {
@@ -154,13 +167,22 @@ export function LeaveRow({ row, leaveTypes }: { row: LeaveRowData; leaveTypes: {
       </td>
       <td className="px-4 py-3">
         <Badge tone={badge.tone}>{badge.label}</Badge>
+        {voting && (row.votes ?? []).length > 0 && (
+          <div className="mt-1 space-y-0.5 text-[11px] text-on-surface-variant">
+            {(row.votes ?? []).map((v, i) => (
+              <div key={i} className={v.status === "approved" ? "text-status-success" : v.status === "rejected" ? "text-status-danger" : undefined}>
+                {ROLE_TH[v.role] ?? v.role} {v.name}: {VOTE_TH[v.status] ?? v.status}
+              </div>
+            ))}
+          </div>
+        )}
         {waitingOnManager && row.managerName && <div className="mt-1 text-[11px] text-on-surface-variant">หัวหน้า: {row.managerName}</div>}
-        {row.managerDecision === "approved" && (
+        {!voting && row.managerDecision === "approved" && (
           <div className="mt-1 text-[11px] text-status-success" title={row.managerComment ?? undefined}>
             หัวหน้า{row.managerName ? ` (${row.managerName})` : ""} อนุมัติแล้ว
           </div>
         )}
-        {row.managerDecision === "rejected" && (
+        {!voting && row.managerDecision === "rejected" && (
           <div className="mt-1 text-[11px] text-status-danger" title={row.managerComment ?? undefined}>
             หัวหน้า{row.managerName ? ` (${row.managerName})` : ""} ปฏิเสธ{row.managerComment ? `: ${row.managerComment}` : ""}
           </div>
@@ -175,7 +197,9 @@ export function LeaveRow({ row, leaveTypes }: { row: LeaveRowData; leaveTypes: {
           >
             แก้ไข
           </button>
-          {row.status === "pending" && (
+          {voting && alreadyVoted && <span className="self-center text-xs font-semibold text-on-surface-variant">คุณลงความเห็นแล้ว</span>}
+          {voting && notAVoter && <span className="self-center text-xs font-semibold text-on-surface-variant">ไม่ได้เป็นผู้อนุมัติ</span>}
+          {row.status === "pending" && !alreadyVoted && !notAVoter && (
             <>
               <button onClick={() => decide("approved")} disabled={isPending} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60">
                 {waitingOnManager ? "อนุมัติแทนหัวหน้า" : "อนุมัติ"}

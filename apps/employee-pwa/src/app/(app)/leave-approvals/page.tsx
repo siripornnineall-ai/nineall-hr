@@ -7,7 +7,10 @@ import { useAuth } from "@/lib/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { AddBackdatedLeaveForm } from "./AddBackdatedLeaveForm";
 
-// Leave is approved in two steps: the employee's หัวหน้างาน first, then HR/admin.
+// Leave is approved by vote (migration 0184, owner 2026-12-20): the employee's หัวหน้างาน, HR and the super admin
+// each vote and 2 approvals are needed (2 of 2 when only two of them exist). Requests from before that, and leave
+// HR records for someone else, keep the older flow described below.
+// Older flow: two steps, the employee's หัวหน้างาน first, then HR/admin.
 //   - HR / super_admin see only requests whose manager step is done (or that never had
 //     one). Owner's rule: a request stays off the admin side until the หัวหน้า has approved
 //     it — only a count of those still waiting is shown.
@@ -26,10 +29,22 @@ interface LeaveRow {
   totalDays: number;
   durationLabel: string;
   reason: string | null;
-  stage: "manager" | "hr";
+  stage: "manager" | "hr" | "voting";
   managerName: string | null;
   managerComment: string | null;
+  approvalsGiven: number;
+  approvalsRequired: number | null;
+  votes: { name: string; role: string; status: string; comment: string | null }[];
+  myVote: string | null; // my step's status on a voting request, null when I am not a voter
 }
+
+const ROLE_TH: Record<string, string> = { manager: "หัวหน้า", hr: "HR", super_admin: "ผู้บริหาร" };
+const VOTE_TH: Record<string, { label: string; cls: string }> = {
+  approved: { label: "อนุมัติ", cls: "bg-status-success/10 text-status-success" },
+  rejected: { label: "ไม่อนุมัติ", cls: "bg-status-danger/10 text-status-danger" },
+  pending: { label: "รอ", cls: "bg-surface-container text-on-surface-variant" },
+  cancelled: { label: "ไม่ต้องลงความเห็น", cls: "bg-surface-container text-on-surface-variant" },
+};
 
 interface BasicInfo {
   employee_id: string;
@@ -65,7 +80,7 @@ export default function LeaveApprovalsPage() {
       const { data } = await supabase
         .from("leave_requests")
         .select(
-          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, manager_employee_id), leave_types(name_th)"
+          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, manager_employee_id), leave_types(name_th)"
         )
         .eq("org_id", profile.orgId)
         .eq("status", "pending")
@@ -74,6 +89,18 @@ export default function LeaveApprovalsPage() {
       const all = data ?? [];
       const list = all.filter((r) => r.approval_stage !== "manager");
       setWaitingOnManagerCount(all.length - list.length);
+      // Votes on the requests that go by vote: who has voted what.
+      const votingIds = list.filter((r) => r.approval_stage === "voting").map((r) => r.id);
+      const { data: steps } =
+        votingIds.length > 0
+          ? await supabase
+              .from("approval_steps")
+              .select("request_id, approver_employee_id, approver_role, status, comment, step_order")
+              .eq("request_type", "leave")
+              .in("request_id", votingIds)
+              .order("step_order")
+          : { data: [] };
+      const stepRows = (steps ?? []) as { request_id: string; approver_employee_id: string | null; approver_role: string; status: string; comment: string | null }[];
       // Names of the managers involved: whoever already approved, or whoever it's waiting on.
       const managerIds = Array.from(
         new Set(
@@ -82,6 +109,7 @@ export default function LeaveApprovalsPage() {
               const emp = r.employees as unknown as { manager_employee_id: string | null } | null;
               return (r.manager_decided_by as string | null) ?? emp?.manager_employee_id ?? null;
             })
+            .concat(stepRows.map((s) => s.approver_employee_id))
             .filter((id): id is string => !!id)
         )
       );
@@ -103,9 +131,20 @@ export default function LeaveApprovalsPage() {
             totalDays: Number(r.total_days),
             durationLabel: formatLeaveDuration(r.unit as string | null, Number(r.total_days), r.start_time as string | null, r.end_time as string | null),
             reason: r.reason,
-            stage: r.approval_stage === "manager" ? "manager" : "hr",
+            stage: r.approval_stage === "manager" ? "manager" : r.approval_stage === "voting" ? "voting" : "hr",
             managerName: managerId ? (nameById.get(managerId) ?? null) : null,
             managerComment: r.manager_decision === "approved" ? (r.manager_comment as string | null) : null,
+            approvalsGiven: Number(r.approvals_given ?? 0),
+            approvalsRequired: r.approvals_required == null ? null : Number(r.approvals_required),
+            votes: stepRows
+              .filter((s) => s.request_id === r.id)
+              .map((s) => ({
+                name: (s.approver_employee_id && nameById.get(s.approver_employee_id)) || "-",
+                role: s.approver_role,
+                status: s.status,
+                comment: s.comment,
+              })),
+            myVote: stepRows.find((s) => s.request_id === r.id && s.approver_employee_id === profile.employeeId)?.status ?? null,
           };
         })
       );
@@ -128,9 +167,13 @@ export default function LeaveApprovalsPage() {
           totalDays: Number(r.total_days),
           durationLabel: formatLeaveDuration(r.unit, Number(r.total_days), r.start_time, r.end_time),
           reason: r.reason,
-          stage: "manager" as const,
+          stage: "voting" as const,
           managerName: null,
           managerComment: null,
+          approvalsGiven: 0,
+          approvalsRequired: null,
+          votes: [],
+          myVote: "pending",
         })
       )
     );
@@ -158,7 +201,10 @@ export default function LeaveApprovalsPage() {
     setRejectingId(null);
     setRejectReason("");
     setRows((prev) => prev.filter((r) => r.id !== row.id));
-    if (!isHr && decision === "approved") setNotice(`อนุมัติคำขอของ ${row.employeeName} แล้ว ส่งต่อให้ HR อนุมัติขั้นสุดท้าย`);
+    if (row.stage === "voting") {
+      setNotice(`บันทึกความเห็นของคุณแล้ว (${decision === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"}) — คำขอผ่านเมื่อได้ 2 เสียง`);
+      if (isHr) load();
+    }
   }
 
   if (authLoading || (!isHr && isLineManager === null)) {
@@ -180,7 +226,7 @@ export default function LeaveApprovalsPage() {
     );
   }
 
-  const hrRows = rows.filter((r) => r.stage === "hr");
+  const hrRows = rows.filter((r) => r.stage === "hr" || r.stage === "voting");
   const managerRows = rows.filter((r) => r.stage === "manager");
 
   function renderCard(r: LeaveRow) {
@@ -202,13 +248,31 @@ export default function LeaveApprovalsPage() {
             หัวหน้า ({r.managerName}) อนุมัติแล้ว{r.managerComment ? ` — ${r.managerComment}` : ""}
           </p>
         )}
+        {r.stage === "voting" && r.votes.length > 0 && (
+          <div className="mt-2 space-y-1.5">
+            <p className="text-xs font-bold text-on-surface">
+              อนุมัติแล้ว {r.approvalsGiven}/{r.approvalsRequired ?? 2} เสียง
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {r.votes.map((v, i) => (
+                <span key={i} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${(VOTE_TH[v.status] ?? VOTE_TH.pending).cls}`}>
+                  {ROLE_TH[v.role] ?? v.role} {v.name}: {(VOTE_TH[v.status] ?? VOTE_TH.pending).label}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         {waitingOnManager && (
           <p className="mt-2 rounded-lg bg-status-warning/10 px-2.5 py-1.5 text-xs font-semibold text-status-warning">
             รอหัวหน้า{r.managerName ? ` (${r.managerName})` : ""} อนุมัติก่อน
           </p>
         )}
 
-        {rejectingId === r.id ? (
+        {r.stage === "voting" && r.myVote !== null && r.myVote !== "pending" ? (
+          <p className="mt-3 text-xs font-semibold text-on-surface-variant">คุณลงความเห็นแล้ว รอผู้อนุมัติคนอื่น</p>
+        ) : r.stage === "voting" && r.myVote === null ? (
+          <p className="mt-3 text-xs font-semibold text-on-surface-variant">คุณไม่ได้อยู่ในรายชื่อผู้อนุมัติคำขอนี้</p>
+        ) : rejectingId === r.id ? (
           <div className="mt-3 space-y-2">
             <input
               value={rejectReason}
@@ -243,7 +307,7 @@ export default function LeaveApprovalsPage() {
               disabled={busyId === r.id}
               className="h-9 flex-1 rounded-lg bg-primary text-xs font-bold text-white disabled:opacity-50"
             >
-              {waitingOnManager ? "อนุมัติแทนหัวหน้า" : isHr ? "อนุมัติ" : "อนุมัติ (ส่งต่อ HR)"}
+              {r.stage === "voting" ? "อนุมัติ" : waitingOnManager ? "อนุมัติแทนหัวหน้า" : isHr ? "อนุมัติ" : "อนุมัติ (ส่งต่อ HR)"}
             </button>
           </div>
         )}
@@ -254,7 +318,9 @@ export default function LeaveApprovalsPage() {
   return (
     <div className="safe-top space-y-4 px-4 pb-6 pt-4">
       <h1 className="text-lg font-bold text-primary">{isHr ? "คำขอลารออนุมัติ" : "คำขอลาของทีม รอคุณอนุมัติ"}</h1>
-      {!isHr && <p className="text-xs text-on-surface-variant">เมื่อคุณอนุมัติแล้ว คำขอจะถูกส่งต่อให้ HR อนุมัติขั้นสุดท้าย หากปฏิเสธ คำขอจะสิ้นสุดทันที</p>}
+      <p className="text-xs text-on-surface-variant">
+        คำขอลาต้องได้รับอนุมัติ 2 ใน 3 คน (หัวหน้างาน · HR · ผู้บริหาร) ถ้ามีผู้อนุมัติแค่ 2 คน ต้องอนุมัติทั้งคู่
+      </p>
 
       {isHr && profile && <AddBackdatedLeaveForm orgId={profile.orgId} onSaved={load} />}
 
@@ -272,7 +338,7 @@ export default function LeaveApprovalsPage() {
         <>
           {hrRows.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-bold text-on-surface">รอ HR อนุมัติ ({hrRows.length})</h2>
+              <h2 className="text-sm font-bold text-on-surface">รออนุมัติ ({hrRows.length})</h2>
               {hrRows.map(renderCard)}
             </div>
           )}
