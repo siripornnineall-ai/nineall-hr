@@ -1,7 +1,7 @@
--- Top 5 leave takers, shown privately (owner 2026-12-22): each person in the top 5 sees a warning about themselves
--- only; admins / HR / line managers see the list. Counted for the current calendar year:
---   approved SICK + PERSONAL + VACATION days / months worked this year (from the later of 1 Jan and the hire date).
---   ลาไม่รับค่าจ้าง is not counted (owner).
+-- Top 5 sick-leave takers, shown privately (owner 2026-12-22): each person in the top 5 sees a warning about
+-- themselves only; nobody else sees any list. Counted for the current calendar year:
+--   approved SICK days / months worked this year (from the later of 1 Jan and the hire date).
+--   ลากิจ / ลาพักร้อน are returned for reference only and do not affect the rank; ลาไม่รับค่าจ้าง is not counted (owner).
 -- Left out: under 2 months of service, leave-exempt executives and freelancers (contract).
 
 create or replace function public.leave_rank_table()
@@ -36,8 +36,8 @@ as $$
            coalesce(lv.sick, 0) sick, coalesce(lv.personal, 0) personal, coalesce(lv.vacation, 0) vacation
       from base b left join lv on lv.id = b.id),
   scored as (
-    select a.*, a.sick + a.personal + a.vacation total,
-           round((a.sick + a.personal + a.vacation) / a.months, 2) pm
+    select a.*, a.sick total,
+           round(a.sick / a.months, 2) pm
       from agg a)
   select s.id, s.org_id, s.nick, s.fname, s.dept, s.months, s.total, s.sick, s.personal, s.vacation, s.pm,
          (rank() over (partition by s.org_id order by s.pm desc))::int,
@@ -61,27 +61,5 @@ $$;
 revoke all on function public.get_my_leave_rank() from public, anon;
 grant execute on function public.get_my_leave_rank() to authenticated;
 
--- the top 5 for admins / HR / line managers
-create or replace function public.get_leave_top5()
-returns table (employee_id uuid, nickname text, full_name text, department text, months numeric, total_days numeric,
-               sick numeric, personal numeric, vacation numeric, per_month numeric, rank int, company_avg numeric)
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
-begin
-  if not (coalesce(is_admin_or_hr(), false) or coalesce(is_line_manager(), false)) then
-    raise exception 'not allowed';
-  end if;
-  return query
-    select r.employee_id, r.nickname, r.full_name, r.department, r.months, r.total_days, r.sick, r.personal, r.vacation,
-           r.per_month, r.rank, r.company_avg
-      from leave_rank_table() r
-     where r.org_id = (select p.org_id from profiles p where p.id = auth.uid())
-       and r.rank <= 5 and r.total_days > 0
-     order by r.rank;
-end;
-$$;
-revoke all on function public.get_leave_top5() from public, anon;
-grant execute on function public.get_leave_top5() to authenticated;
+-- nobody else sees a list (owner): the admin / HR top-5 list was removed
+drop function if exists public.get_leave_top5();
