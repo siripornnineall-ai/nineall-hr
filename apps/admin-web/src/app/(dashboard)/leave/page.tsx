@@ -37,7 +37,7 @@ export default async function LeavePage({
   let leaveQuery = supabase
     .from("leave_requests")
     .select(
-      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, approval_deadline, cancelled_reason, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, nickname, photo_url, manager_employee_id), leave_types(name_th)"
+      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, approval_deadline, cancelled_reason, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, nickname, photo_url, manager_employee_id, job_positions(title)), leave_types(name_th)"
     )
     .eq("org_id", user.orgId)
     .neq("approval_stage", "manager")
@@ -117,7 +117,14 @@ export default async function LeavePage({
   );
 
   const rows = (data ?? []).map((r) => {
-    const emp = r.employees as unknown as { employee_code: string; first_name: string; last_name: string; nickname: string | null; photo_url: string | null } | null;
+    const emp = r.employees as unknown as {
+      employee_code: string;
+      first_name: string;
+      last_name: string;
+      nickname: string | null;
+      photo_url: string | null;
+      job_positions: { title: string } | null;
+    } | null;
     const managerId = managerIdOf(r);
     const leaveType = r.leave_types as unknown as { name_th: string } | null;
     return {
@@ -144,7 +151,10 @@ export default async function LeavePage({
       managerComment: (r.manager_comment as string | null) ?? null,
       reason: r.reason,
       employeeCode: emp?.employee_code ?? "-",
-      employeeName: emp ? `${emp.first_name} ${emp.last_name}${emp.nickname ? ` (${emp.nickname})` : ""}` : "-",
+      // "ชื่อ นามสกุล (ชื่อเล่น) · ตำแหน่ง" on every leave request (owner 2026-12-22)
+      employeeName: emp
+        ? `${emp.first_name} ${emp.last_name}${emp.nickname ? ` (${emp.nickname})` : ""}${emp.job_positions?.title ? ` · ${emp.job_positions.title}` : ""}`
+        : "-",
       employeePhotoUrl: emp?.photo_url ? (signedByPath.get(emp.photo_url) ?? null) : null,
     };
   });
