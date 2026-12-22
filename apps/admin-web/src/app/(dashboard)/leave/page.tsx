@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth";
+// leave page: names "ชื่อ นามสกุล (ชื่อเล่น) · ตำแหน่ง", 2-of-3 votes, void deadline, delegate (owner 2026-12-22)
 import { formatLeaveDuration } from "@/lib/leaveDuration";
 import { createClient } from "@/lib/supabase/server";
 import { Topbar } from "@/components/Topbar";
