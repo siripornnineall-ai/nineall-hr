@@ -87,6 +87,19 @@ export default function LeavePage() {
   const [clockStart, setClockStart] = useState("");
   const [clockEnd, setClockEnd] = useState("");
   const [reason, setReason] = useState("");
+  // who covers the work while I am away — required on every leave (migration 0195)
+  const [delegateId, setDelegateId] = useState("");
+  const [colleagues, setColleagues] = useState<{ employee_id: string; first_name: string; last_name: string; nickname: string | null; job_title: string | null }[]>([]);
+  useEffect(() => {
+    if (!profile) return;
+    supabase.rpc("get_colleague_directory").then(({ data }) =>
+      setColleagues(
+        ((data ?? []) as { employee_id: string; first_name: string; last_name: string; nickname: string | null; job_title: string | null }[])
+          .filter((c) => c.employee_id !== profile.employeeId)
+          .sort((a, b) => (a.nickname || a.first_name).localeCompare(b.nickname || b.first_name, "th"))
+      )
+    );
+  }, [profile, supabase]);
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -167,7 +180,16 @@ export default function LeavePage() {
   const quotaSelected = !!selectedLeaveType && countsTowardLeaveQuota(selectedLeaveType.code);
   const selectedBalance = selectedLeaveType ? balanceInfo(selectedLeaveType.id) : null;
   const requestedDays = computeTotalDays();
-  const overBalance = quotaSelected && balancesLoaded && requestedDays > 0 && requestedDays > (selectedBalance?.remaining ?? 0);
+  // ลากิจ and ลาพักร้อน share one pool (migration 0194): either can use what is left of both.
+  const isPooled = selectedLeaveType?.code === "PERSONAL" || selectedLeaveType?.code === "VACATION";
+  const poolRemaining =
+    Math.round(
+      leaveTypes
+        .filter((lt) => lt.code === "PERSONAL" || lt.code === "VACATION")
+        .reduce((sum, lt) => sum + (balanceInfo(lt.id)?.remaining ?? 0), 0) * 100
+    ) / 100;
+  const availableForSelected = isPooled ? poolRemaining : (selectedBalance?.remaining ?? 0);
+  const overBalance = quotaSelected && balancesLoaded && requestedDays > 0 && requestedDays > availableForSelected;
 
   useEffect(() => {
     load();
@@ -213,6 +235,10 @@ export default function LeavePage() {
     }
     if (!selectedType || !startDate || totalDays <= 0 || !reason) {
       setError(t("กรุณากรอกข้อมูลให้ครบถ้วน"));
+      return;
+    }
+    if (!delegateId) {
+      setError(t("กรุณาเลือกผู้รับผิดชอบงานแทนระหว่างที่ลา"));
       return;
     }
     if (unit === "full_day" && (!endDate || endDate < startDate)) {
@@ -262,6 +288,7 @@ export default function LeavePage() {
       unit,
       total_days: totalDays,
       reason,
+      delegate_employee_id: delegateId,
       attachment_file_path: attachmentPath,
       status: "pending",
     });
@@ -275,6 +302,7 @@ export default function LeavePage() {
     setClockStart("");
     setClockEnd("");
     setReason("");
+    setDelegateId("");
     setAttachmentFile(null);
     setSuccess(t("ส่งคำขอลาเรียบร้อยแล้ว"));
     load();
@@ -328,6 +356,11 @@ export default function LeavePage() {
                 <p className="font-semibold">
                   {t(selectedLeaveType?.name_th ?? "")}: {t("ลาได้อีก")} {selectedBalance.remaining} {t("วัน")}
                 </p>
+                {isPooled && (
+                  <p className="text-xs font-semibold">
+                    {t("ลากิจ + ลาพักร้อน ใช้โควต้าร่วมกัน เหลือรวม")} {poolRemaining} {t("วัน")}
+                  </p>
+                )}
                 <p className="text-xs">
                   {t("สิทธิ์ทั้งปี")} {Math.round(selectedBalance.total * 100) / 100} {t("วัน")} · {t("ใช้ไปแล้ว")} {Math.round(selectedBalance.used * 100) / 100} {t("วัน")}
                   {selectedBalance.pending > 0 ? ` · ${t("รออนุมัติ")} ${Math.round(selectedBalance.pending * 100) / 100} ${t("วัน")}` : ""}
@@ -457,6 +490,23 @@ export default function LeavePage() {
             placeholder={t("ระบุเหตุผลการลา")}
             className="w-full rounded-xl border border-outline-variant px-3 py-2.5 text-sm"
           />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-sm font-semibold text-on-surface-variant">
+            {t("ผู้รับผิดชอบงานแทนระหว่างที่ลา")} <span className="text-status-danger">*</span>
+          </label>
+          <select value={delegateId} onChange={(e) => setDelegateId(e.target.value)} className="w-full rounded-xl border border-outline-variant px-3 py-2.5 text-sm">
+            <option value="">{t("-- เลือกเพื่อนร่วมงาน --")}</option>
+            {colleagues.map((c) => (
+              <option key={c.employee_id} value={c.employee_id}>
+                {c.nickname ? `${c.nickname} · ` : ""}
+                {c.first_name} {c.last_name}
+                {c.job_title ? ` (${c.job_title})` : ""}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-on-surface-variant">{t("คนที่เลือกจะได้รับแจ้งเตือนว่าต้องดูแลงานแทนคุณ")}</p>
         </div>
 
         <div className="flex items-center justify-between rounded-xl bg-surface-container p-3.5">

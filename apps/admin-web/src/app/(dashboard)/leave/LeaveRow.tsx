@@ -36,6 +36,7 @@ interface LeaveRowData {
   managerDecision: string | null;
   managerComment: string | null;
   reason: string | null;
+  delegateName?: string | null;
   employeeCode: string;
   employeeName: string;
   employeePhotoUrl: string | null;
@@ -169,6 +170,7 @@ export function LeaveRow({ row, leaveTypes }: { row: LeaveRowData; leaveTypes: {
       <td className="px-4 py-3">{row.durationLabel}</td>
       <td className="max-w-[220px] truncate px-4 py-3" title={row.reason ?? ""}>
         {row.reason ?? "-"}
+        {row.delegateName && <div className="mt-0.5 text-[11px] text-on-surface-variant">แทน: {row.delegateName}</div>}
       </td>
       <td className="px-4 py-3">
         <Badge tone={badge.tone}>{badge.label}</Badge>

@@ -37,7 +37,7 @@ export default async function LeavePage({
   let leaveQuery = supabase
     .from("leave_requests")
     .select(
-      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, approval_deadline, cancelled_reason, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, nickname, photo_url, manager_employee_id, job_positions(title)), leave_types(name_th)"
+      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, approval_deadline, cancelled_reason, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, nickname, photo_url, manager_employee_id, job_positions(title)), delegate:employees!leave_requests_delegate_employee_id_fkey(first_name, last_name, nickname), leave_types(name_th)"
     )
     .eq("org_id", user.orgId)
     .neq("approval_stage", "manager")
@@ -150,6 +150,10 @@ export default async function LeavePage({
       managerDecision: (r.manager_decision as string | null) ?? null,
       managerComment: (r.manager_comment as string | null) ?? null,
       reason: r.reason,
+      delegateName: (() => {
+        const d = r.delegate as unknown as { first_name: string; last_name: string; nickname: string | null } | null;
+        return d ? `${d.first_name} ${d.last_name}${d.nickname ? ` (${d.nickname})` : ""}` : null;
+      })(),
       employeeCode: emp?.employee_code ?? "-",
       // "ชื่อ นามสกุล (ชื่อเล่น) · ตำแหน่ง" on every leave request (owner 2026-12-22)
       employeeName: emp

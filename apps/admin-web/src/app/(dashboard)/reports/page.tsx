@@ -116,7 +116,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const balanceOf = (empId: string, code: string) => {
     const tid = typeIdByCode.get(code);
     const b = balancesAll.find((x) => x.employee_id === empId && x.leave_type_id === tid);
-    return b ? Number(b.entitled_days) + Number(b.carried_over_days) : null;
+    // carried_over_days only books the ลากิจ / ลาพักร้อน pool overflow (migration 0194) — the real entitlement is entitled_days
+    return b ? Number(b.entitled_days) : null;
   };
   const usedOf = (empId: string, code: string, status: string) =>
     round2(leaves.filter((l) => l.employee_id === empId && l.status === status && typeById.get(l.leave_type_id)?.code === code).reduce((s, l) => s + Number(l.total_days), 0));
@@ -228,18 +229,21 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         return { ...m, ent, used, pending, left: ent == null ? null : round2(ent - used) };
       });
       const others = OTHER.map((c) => ({ name: typeById.get(typeIdByCode.get(c) ?? "")?.name ?? c, used: usedOf(e.id, c, "approved") })).filter((o) => o.used > 0);
-      return { ...e, cells, others };
+      // ลากิจ + ลาพักร้อน are one pool: what is left of both together, negative when overdrawn
+      const pooled = cells.filter((c) => c.code === "PERSONAL" || c.code === "VACATION");
+      const poolLeft = round2(pooled.reduce((sum, c) => sum + (c.ent ?? 0) - c.used, 0));
+      return { ...e, cells, others, poolLeft };
     });
 
     csvRows = [
-      ["รหัส", "ชื่อ", "แผนก", ...MAIN.flatMap((m) => [`${m.label} สิทธิ์`, `${m.label} ใช้`, `${m.label} เหลือ`, `${m.label} รออนุมัติ`]), "ลาอื่นๆ ที่ใช้"],
-      ...rows.map((r) => [r.code, r.name, r.dept, ...r.cells.flatMap((c) => [c.ent == null ? "ไม่มีสิทธิ์" : String(c.ent), String(c.used), c.left == null ? "-" : String(c.left), String(c.pending)]), r.others.map((o) => `${o.name} ${o.used}`).join(" ; ") || "-"]),
+      ["รหัส", "ชื่อ", "แผนก", ...MAIN.flatMap((m) => [`${m.label} สิทธิ์`, `${m.label} ใช้`, `${m.label} เหลือ`, `${m.label} รออนุมัติ`]), "ลากิจ+พักร้อน เหลือรวม", "ลาอื่นๆ ที่ใช้"],
+      ...rows.map((r) => [r.code, r.name, r.dept, ...r.cells.flatMap((c) => [c.ent == null ? "ไม่มีสิทธิ์" : String(c.ent), String(c.used), c.left == null ? "-" : String(c.left), String(c.pending)]), String(r.poolLeft), r.others.map((o) => `${o.name} ${o.used}`).join(" ; ") || "-"]),
     ];
 
     content = (
       <>
         <p className="text-xs text-on-surface-variant">
-          “ใช้” นับจากใบลาที่อนุมัติแล้วของปี {year + 543} · “เหลือ” = สิทธิ์ (รวมยกมา) − ใช้ · ใบลาที่รออนุมัติแสดงแยกและยังไม่หักจากที่เหลือ · “ไม่มีสิทธิ์” = ยังไม่มีสิทธิ์ลาประเภทนี้ในระบบ (เช่น พักร้อนที่ยังทำงานไม่ครบกำหนด)
+          “ใช้” นับจากใบลาที่อนุมัติแล้วของปี {year + 543} · “เหลือ” = สิทธิ์ − ใช้ · ลากิจกับลาพักร้อนใช้โควต้าร่วมกัน ดูยอดจริงที่ “ลากิจ+พักร้อน เหลือรวม” (ติดลบ = ใช้เกินสิทธิ์) · ใบลาที่รออนุมัติแสดงแยกและยังไม่หักจากที่เหลือ · “ไม่มีสิทธิ์” = ยังไม่มีสิทธิ์ลาประเภทนี้ในระบบ (เช่น พักร้อนที่ยังทำงานไม่ครบกำหนด)
         </p>
         <TableShell minWidth={900}>
           <thead>
@@ -250,11 +254,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   {m.label} <span className="font-normal">(ใช้ / สิทธิ์ → เหลือ)</span>
                 </th>
               ))}
+              <th className="px-3 py-3 font-bold text-on-surface-variant">ลากิจ+พักร้อน เหลือรวม</th>
               <th className="px-3 py-3 font-bold text-on-surface-variant">ลาอื่นๆ ที่ใช้</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
-            {rows.length === 0 && <EmptyRow cols={5} />}
+            {rows.length === 0 && <EmptyRow cols={6} />}
             {rows.map((r) => (
               <tr key={r.id} className="align-top">
                 <td className="px-3 py-3 font-semibold">
@@ -281,6 +286,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     )}
                   </td>
                 ))}
+                <td className="px-3 py-3">
+                  <span className={`font-bold ${r.poolLeft < 0 ? "text-error" : r.poolLeft === 0 ? "text-amber-600" : "text-green-700"}`}>
+                    {r.poolLeft < 0 ? `ติดลบ ${Math.abs(r.poolLeft)}` : r.poolLeft} วัน
+                  </span>
+                </td>
                 <td className="px-3 py-3 text-xs text-on-surface-variant">{r.others.length ? r.others.map((o) => `${o.name} ${o.used} วัน`).join(" · ") : "-"}</td>
               </tr>
             ))}

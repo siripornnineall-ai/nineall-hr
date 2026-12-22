@@ -132,6 +132,23 @@ export default function LeaveBalancesPage() {
           {t("ขอลางาน →")}
         </Link>
       </div>
+      {(() => {
+        // ลากิจ + ลาพักร้อน share one pool (migration 0194)
+        const pooledIds = new Set(leaveTypes.filter((lt) => lt.code === "PERSONAL" || lt.code === "VACATION").map((lt) => lt.id));
+        const pooled = balances.filter((b) => pooledIds.has(b.leave_type_id));
+        if (pooled.length === 0) return null;
+        const left =
+          Math.round(pooled.reduce((s, b) => s + Number(b.entitled_days) - Number(b.used_days) - Number(b.pending_days), 0) * 100) / 100;
+        return (
+          <div className={`mb-3 rounded-2xl p-4 ${left < 0 ? "bg-status-danger/10" : "bg-surface-container-low"}`}>
+            <p className="text-xs text-on-surface-variant">{t("ลากิจ + ลาพักร้อน (ใช้โควต้าร่วมกัน)")}</p>
+            <p className={`text-xl font-bold ${left < 0 ? "text-status-danger" : "text-primary"}`}>
+              {left < 0 ? `${t("ติดลบ")} ${Math.abs(left)}` : `${t("เหลือ")} ${left}`} {t("วัน")}
+            </p>
+            {left < 0 && <p className="text-xs text-status-danger">{t("ใช้วันลาเกินสิทธิ์ของปีนี้แล้ว")}</p>}
+          </div>
+        );
+      })()}
       <div className="space-y-3">
         {balances.map((b) => {
           const type = leaveTypes.find((t) => t.id === b.leave_type_id);
@@ -143,7 +160,9 @@ export default function LeaveBalancesPage() {
             <div key={b.leave_type_id} className="rounded-2xl bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-sm font-semibold text-on-surface">{t(type?.name_th ?? "-")}</p>
-                <p className="text-sm font-bold text-primary">{remaining} {t("วัน")}</p>
+                <p className={`text-sm font-bold ${remaining < 0 ? "text-status-danger" : "text-primary"}`}>
+                  {remaining < 0 ? `${t("ติดลบ")} ${Math.abs(remaining)}` : remaining} {t("วัน")}
+                </p>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container">
                 <div className="h-full rounded-full bg-primary" style={{ width: `${usedPct}%` }} />

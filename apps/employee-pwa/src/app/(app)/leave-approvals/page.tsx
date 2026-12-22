@@ -37,6 +37,7 @@ interface LeaveRow {
   votes: { name: string; role: string; status: string; comment: string | null }[];
   myVote: string | null; // my step's status on a voting request, null when I am not a voter
   deadline: string | null; // approval_deadline (migration 0188): void if not approved by the end of this day
+  delegateName: string | null; // who covers the work (migration 0195)
 }
 
 const ROLE_TH: Record<string, string> = { manager: "หัวหน้า", hr: "HR", super_admin: "ผู้บริหาร" };
@@ -81,7 +82,7 @@ export default function LeaveApprovalsPage() {
       const { data } = await supabase
         .from("leave_requests")
         .select(
-          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, approval_deadline, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, nickname, manager_employee_id, job_positions(title)), leave_types(name_th)"
+          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, approval_deadline, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, nickname, manager_employee_id, job_positions(title)), delegate:employees!leave_requests_delegate_employee_id_fkey(first_name, last_name, nickname), leave_types(name_th)"
         )
         .eq("org_id", profile.orgId)
         .eq("status", "pending")
@@ -156,6 +157,10 @@ export default function LeaveApprovalsPage() {
               })),
             myVote: stepRows.find((s) => s.request_id === r.id && s.approver_employee_id === profile.employeeId)?.status ?? null,
             deadline: (r.approval_deadline as string | null) ?? null,
+            delegateName: (() => {
+              const d = r.delegate as unknown as { first_name: string; last_name: string; nickname: string | null } | null;
+              return d ? `${d.first_name} ${d.last_name}${d.nickname ? ` (${d.nickname})` : ""}` : null;
+            })(),
           };
         })
       );
@@ -167,7 +172,7 @@ export default function LeaveApprovalsPage() {
     const [{ data: managerFlag }, { data: queue }] = await Promise.all([supabase.rpc("is_line_manager"), supabase.rpc("get_manager_leave_queue")]);
     setIsLineManager(managerFlag === true);
     setRows(
-      ((queue ?? []) as { id: string; employee_code: string; employee_name: string; nickname: string | null; leave_type_name: string; start_date: string; end_date: string; unit: string | null; start_time: string | null; end_time: string | null; total_days: number; reason: string | null; approval_deadline: string | null; approvals_given: number | null; approvals_required: number | null; position_title: string | null }[]).map(
+      ((queue ?? []) as { id: string; employee_code: string; employee_name: string; nickname: string | null; leave_type_name: string; start_date: string; end_date: string; unit: string | null; start_time: string | null; end_time: string | null; total_days: number; reason: string | null; approval_deadline: string | null; approvals_given: number | null; approvals_required: number | null; position_title: string | null; delegate_name: string | null }[]).map(
         (r) => ({
           id: r.id,
           employeeName: `${r.employee_name}${r.nickname ? ` (${r.nickname})` : ""}${r.position_title ? ` · ${r.position_title}` : ""}`,
@@ -186,6 +191,7 @@ export default function LeaveApprovalsPage() {
           votes: [],
           myVote: "pending",
           deadline: r.approval_deadline,
+          delegateName: r.delegate_name,
         })
       )
     );
@@ -254,6 +260,9 @@ export default function LeaveApprovalsPage() {
           {r.endDate !== r.startDate && ` - ${formatThai(r.endDate)}`} ({r.durationLabel})
         </p>
         {r.reason && <p className="mt-1 text-xs text-on-surface-variant">เหตุผล: {r.reason}</p>}
+        <p className={`mt-1 text-xs ${r.delegateName ? "text-on-surface-variant" : "text-status-warning"}`}>
+          ผู้รับผิดชอบงานแทน: {r.delegateName ?? "ไม่ได้ระบุ"}
+        </p>
 
         {isHr && r.stage === "hr" && r.managerName && (
           <p className="mt-2 rounded-lg bg-status-success/10 px-2.5 py-1.5 text-xs font-semibold text-status-success">
