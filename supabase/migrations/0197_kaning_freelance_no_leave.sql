@@ -13,3 +13,7 @@ update leave_balances b set entitled_days = b.used_days + b.pending_days, carrie
 -- contract staff get no prior-year deduction and no pool rebalancing
 -- (apply_prior_year_leave_deficit: "and e.employment_type <> 'contract'";
 --  rebalance_personal_vacation: returns early for contract staff) — patched in place in production.
+
+-- Later the same day (owner): freelance from Dec 2026, keep the past. Her 2026 sick / personal entitlements were put
+-- back to what she had earned (sick 30, personal 3; used 9 and 5), and 0200 stops new sick / personal / vacation
+-- requests from contract staff instead.

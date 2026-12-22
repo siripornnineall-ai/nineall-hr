@@ -1,0 +1,4 @@
+-- Someone with no vacation entitlement yet (under 12 months, owner 2026-12-22): their ลากิจ overflow is no longer
+-- booked on a vacation row (which made it look as if they had vacation); ลากิจ itself shows the negative and the
+-- vacation column reads "ไม่มีสิทธิ์". Applied to production (rebalance_personal_vacation patched, pool rebalanced,
+-- empty vacation rows removed).

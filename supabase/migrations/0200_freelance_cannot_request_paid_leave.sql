@@ -1,0 +1,7 @@
+-- Freelancers (employment_type 'contract') cannot send new sick / personal / vacation leave (owner 2026-12-22,
+-- คะนิ้ง from Dec 2026); earlier balances and history are kept. Applied to production by adding this check to
+-- validate_and_reserve_leave_balance():
+--   if v_leave_code in ('SICK', 'PERSONAL', 'VACATION') and new.status = 'pending'
+--      and (select employment_type from employees where id = new.employee_id) = 'contract' then
+--     raise exception 'พนักงาน freelance ไม่มีสิทธิ์ลาป่วย ลากิจ หรือลาพักร้อน';
+--   end if;
