@@ -31,10 +31,45 @@ export default function OtApprovalsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const canApprove = profile?.role === "super_admin" || profile?.role === "hr";
+  const isHr = profile?.role === "super_admin" || profile?.role === "hr";
+  // An employee named as OT approver for others (employees.ot_approver_id, e.g. while a head is away) — migration 0187.
+  const [isOtApprover, setIsOtApprover] = useState<boolean | null>(null);
+  const canApprove = isHr || isOtApprover === true;
 
   const load = useCallback(async () => {
     if (!profile) return;
+    if (!isHr) {
+      const [{ data: flag }, { data: queue }] = await Promise.all([supabase.rpc("is_ot_approver"), supabase.rpc("get_my_ot_approval_queue")]);
+      setIsOtApprover(flag === true);
+      setRows(
+        ((queue ?? []) as {
+          id: string;
+          employee_code: string;
+          employee_name: string;
+          nickname: string | null;
+          work_date: string;
+          start_time: string;
+          end_time: string;
+          requested_hours: number;
+          rate_multiplier: number;
+          reason: string | null;
+          task_description: string | null;
+        }[]).map((r) => ({
+          id: r.id,
+          employeeName: r.nickname ? `${r.nickname} (${r.employee_name})` : r.employee_name,
+          employeeCode: r.employee_code,
+          workDate: r.work_date,
+          startTime: r.start_time,
+          endTime: r.end_time,
+          requestedHours: Number(r.requested_hours),
+          rateMultiplier: Number(r.rate_multiplier),
+          reason: r.reason,
+          taskDescription: r.task_description,
+        }))
+      );
+      setLoaded(true);
+      return;
+    }
     const { data } = await supabase
       .from("overtime_requests")
       .select(
@@ -62,7 +97,7 @@ export default function OtApprovalsPage() {
       })
     );
     setLoaded(true);
-  }, [profile, supabase]);
+  }, [profile, supabase, isHr]);
 
   useEffect(() => {
     load();
@@ -71,6 +106,22 @@ export default function OtApprovalsPage() {
   async function decide(id: string, decision: "approved" | "rejected", requestedHours: number) {
     setError(null);
     setBusyId(id);
+
+    if (!isHr) {
+      // the RPC checks that the pending step is addressed to me
+      const { error: rpcError } = await supabase.rpc("decide_overtime_request", {
+        p_request_id: id,
+        p_decision: decision,
+        p_approved_hours: decision === "approved" ? requestedHours : null,
+      });
+      setBusyId(null);
+      if (rpcError) {
+        setError(rpcError.message);
+        return;
+      }
+      setRows((prev) => prev.filter((r) => r.id !== id));
+      return;
+    }
 
     const { error: updateError } = await supabase
       .from("overtime_requests")
@@ -94,7 +145,7 @@ export default function OtApprovalsPage() {
     setRows((prev) => prev.filter((r) => r.id !== id));
   }
 
-  if (authLoading) {
+  if (authLoading || (!isHr && isOtApprover === null)) {
     return (
       <div className="safe-top flex min-h-[50vh] items-center justify-center px-4 pt-4">
         <span className="material-symbols-outlined animate-spin text-4xl text-primary">progress_activity</span>

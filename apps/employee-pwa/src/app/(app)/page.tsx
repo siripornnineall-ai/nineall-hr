@@ -50,10 +50,12 @@ export default function HomePage() {
   // หัวหน้างาน are ordinary 'employee' logins — whether someone reports to them is the only
   // thing that makes them an approver, so ask the database rather than checking the role.
   const [isLineManager, setIsLineManager] = useState(false);
+  const [isOtApprover, setIsOtApprover] = useState(false);
 
   useEffect(() => {
     if (!profile) return;
     supabase.rpc("is_line_manager").then(({ data }) => setIsLineManager(data === true));
+    supabase.rpc("is_ot_approver").then(({ data }) => setIsOtApprover(data === true));
   }, [profile, supabase]);
 
   useEffect(() => {
@@ -205,7 +207,7 @@ export default function HomePage() {
           {(profile?.role === "super_admin" || profile?.role === "hr" || isLineManager) && (
             <QuickLink href="/leave-approvals" icon="assignment_turned_in" label={t("อนุมัติการลา")} />
           )}
-          {(profile?.role === "super_admin" || profile?.role === "hr") && <QuickLink href="/ot-approvals" icon="timer" label={t("อนุมัติ OT")} />}
+          {(profile?.role === "super_admin" || profile?.role === "hr" || isOtApprover) && <QuickLink href="/ot-approvals" icon="timer" label={t("อนุมัติ OT")} />}
         </div>
 
         <LateLeaderboardCard />
