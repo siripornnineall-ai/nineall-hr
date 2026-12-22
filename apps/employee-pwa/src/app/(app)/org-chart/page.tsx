@@ -21,14 +21,12 @@ export default function OrgChartPage() {
   useEffect(() => {
     if (!profile) return;
     (async () => {
-      const [{ data }, { data: secondaryData }, { data: directory }, { data: acting }, { data: tags }] = await Promise.all([
+      const [{ data }, { data: secondaryData }, { data: directory }, { data: acting }] = await Promise.all([
         supabase.rpc("get_org_chart_nodes"),
         supabase.rpc("get_org_chart_secondary_managers"),
         supabase.rpc("get_colleague_directory"),
         supabase.rpc("get_acting_heads"),
-        supabase.rpc("get_employee_chart_tags"),
       ]);
-      const tagById = new Map(((tags ?? []) as { employee_id: string; chart_tag: string }[]).map((t) => [t.employee_id, t.chart_tag]));
       // who acts for whom while someone is away (migration 0189)
       const actingById = new Map(
         ((acting ?? []) as { employee_id: string; acting_head_id: string; acting_note: string | null }[]).map((a) => [a.employee_id, a])
@@ -68,7 +66,6 @@ export default function OrgChartPage() {
           managerId: r.manager_employee_id,
           actingHeadId: actingById.get(r.employee_id)?.acting_head_id ?? null,
           actingNote: actingById.get(r.employee_id)?.acting_note ?? null,
-          chartTag: tagById.get(r.employee_id) ?? null,
         }))
       );
       setLoaded(true);

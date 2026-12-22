@@ -13,7 +13,6 @@ export interface OrgNode {
   managerId: string | null;
   actingHeadId?: string | null; // this person is away and actingHeadId acts for them (migration 0189)
   actingNote?: string | null;
-  chartTag?: string | null; // e.g. "ทดลองการเป็นหัวหน้า" (migration 0191)
 }
 
 // Drill-down org chart for phones: one person at a time. Their manager sits above, their
@@ -185,9 +184,6 @@ export function OrgChartView({
             </p>
             {focus.nickname && <p className="text-xs text-on-surface-variant">{focus.name}</p>}
             <p className="mt-1 text-sm text-on-surface">{focus.position ?? "-"}</p>
-            {focus.chartTag && (
-              <p className="mt-2 inline-block rounded-full bg-secondary px-3 py-1 text-xs font-bold text-white">{focus.chartTag}</p>
-            )}
             {actingForFocus && (
               <p className="mt-2 inline-block rounded-full bg-status-warning/10 px-3 py-1 text-xs font-bold text-status-warning">
                 {focus.actingNote ?? "ลาพัก"} · {actingForFocus.nickname || actingForFocus.name} รักษาการแทน
@@ -230,7 +226,6 @@ export function OrgChartView({
                       <Avatar url={r.photoUrl} size={52} ring={rc.bar} />
                       <span className="mt-2.5 block w-full truncate text-[13px] font-bold text-on-surface">{r.nickname || r.name}</span>
                       <span className="mt-0.5 line-clamp-2 block min-h-[2.2em] text-[10px] leading-tight text-on-surface-variant">{r.position ?? "-"}</span>
-                      {r.chartTag && <span className="mt-1 block text-[10px] font-bold text-secondary">{r.chartTag}</span>}
                       {r.actingHeadId && <span className="mt-1 block text-[10px] font-bold text-status-warning">ลาพัก</span>}
                       {nodes.some((n) => n.actingHeadId === r.id) && <span className="mt-1 block text-[10px] font-bold text-primary">รักษาการหัวหน้า</span>}
                       {hasTeam && (
