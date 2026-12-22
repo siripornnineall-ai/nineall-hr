@@ -26,6 +26,9 @@ interface LeaveRowData {
   status: string;
   approvalStage: string;
   approvalsGiven?: number;
+  deadline?: string | null;
+  voided?: boolean;
+  cancelledReason?: string | null;
   approvalsRequired?: number | null;
   votes?: { name: string; role: string; status: string }[];
   myVote?: string | null;
@@ -70,7 +73,9 @@ export function LeaveRow({ row, leaveTypes }: { row: LeaveRowData; leaveTypes: {
           tone: "warning" as const,
           label: voting ? `รออนุมัติ ${row.approvalsGiven ?? 0}/${row.approvalsRequired ?? 2}` : waitingOnManager ? "รอหัวหน้าอนุมัติ" : "รอ HR อนุมัติ",
         }
-      : (STATUS_BADGE[row.status] ?? { tone: "neutral" as const, label: row.status });
+      : row.voided
+        ? { tone: "neutral" as const, label: "โมฆะ (อนุมัติไม่ครบ)" }
+        : (STATUS_BADGE[row.status] ?? { tone: "neutral" as const, label: row.status });
 
   function save() {
     setError(null);
@@ -167,6 +172,12 @@ export function LeaveRow({ row, leaveTypes }: { row: LeaveRowData; leaveTypes: {
       </td>
       <td className="px-4 py-3">
         <Badge tone={badge.tone}>{badge.label}</Badge>
+        {row.status === "pending" && row.deadline && (
+          <div className="mt-1 text-[11px] font-semibold text-status-warning">
+            ภายใน {new Date(`${row.deadline}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short" })} ไม่งั้นเป็นโมฆะ
+          </div>
+        )}
+        {row.voided && row.cancelledReason && <div className="mt-1 text-[11px] text-on-surface-variant">{row.cancelledReason}</div>}
         {voting && (row.votes ?? []).length > 0 && (
           <div className="mt-1 space-y-0.5 text-[11px] text-on-surface-variant">
             {(row.votes ?? []).map((v, i) => (

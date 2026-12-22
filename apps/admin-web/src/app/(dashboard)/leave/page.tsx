@@ -37,7 +37,7 @@ export default async function LeavePage({
   let leaveQuery = supabase
     .from("leave_requests")
     .select(
-      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, photo_url, manager_employee_id), leave_types(name_th)"
+      "id, start_date, end_date, total_days, unit, start_time, end_time, status, reason, created_at, leave_type_id, approval_stage, approvals_given, approvals_required, approval_deadline, cancelled_reason, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey!inner(employee_code, first_name, last_name, photo_url, manager_employee_id), leave_types(name_th)"
     )
     .eq("org_id", user.orgId)
     .neq("approval_stage", "manager")
@@ -131,6 +131,9 @@ export default async function LeavePage({
       status: r.status,
       approvalStage: (r.approval_stage as string | null) ?? "hr",
       approvalsGiven: Number(r.approvals_given ?? 0),
+      deadline: (r.approval_deadline as string | null) ?? null,
+      voided: r.status === "cancelled" && !!(r.cancelled_reason as string | null)?.startsWith("โมฆะ"),
+      cancelledReason: (r.cancelled_reason as string | null) ?? null,
       approvalsRequired: r.approvals_required == null ? null : Number(r.approvals_required),
       votes: votes
         .filter((v) => v.request_id === r.id)

@@ -36,6 +36,7 @@ interface LeaveRow {
   approvalsRequired: number | null;
   votes: { name: string; role: string; status: string; comment: string | null }[];
   myVote: string | null; // my step's status on a voting request, null when I am not a voter
+  deadline: string | null; // approval_deadline (migration 0188): void if not approved by the end of this day
 }
 
 const ROLE_TH: Record<string, string> = { manager: "หัวหน้า", hr: "HR", super_admin: "ผู้บริหาร" };
@@ -80,7 +81,7 @@ export default function LeaveApprovalsPage() {
       const { data } = await supabase
         .from("leave_requests")
         .select(
-          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, manager_employee_id), leave_types(name_th)"
+          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, approval_deadline, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, manager_employee_id), leave_types(name_th)"
         )
         .eq("org_id", profile.orgId)
         .eq("status", "pending")
@@ -145,6 +146,7 @@ export default function LeaveApprovalsPage() {
                 comment: s.comment,
               })),
             myVote: stepRows.find((s) => s.request_id === r.id && s.approver_employee_id === profile.employeeId)?.status ?? null,
+            deadline: (r.approval_deadline as string | null) ?? null,
           };
         })
       );
@@ -156,7 +158,7 @@ export default function LeaveApprovalsPage() {
     const [{ data: managerFlag }, { data: queue }] = await Promise.all([supabase.rpc("is_line_manager"), supabase.rpc("get_manager_leave_queue")]);
     setIsLineManager(managerFlag === true);
     setRows(
-      ((queue ?? []) as { id: string; employee_code: string; employee_name: string; nickname: string | null; leave_type_name: string; start_date: string; end_date: string; unit: string | null; start_time: string | null; end_time: string | null; total_days: number; reason: string | null }[]).map(
+      ((queue ?? []) as { id: string; employee_code: string; employee_name: string; nickname: string | null; leave_type_name: string; start_date: string; end_date: string; unit: string | null; start_time: string | null; end_time: string | null; total_days: number; reason: string | null; approval_deadline: string | null; approvals_given: number | null; approvals_required: number | null }[]).map(
         (r) => ({
           id: r.id,
           employeeName: r.nickname ? `${r.nickname} (${r.employee_name})` : r.employee_name,
@@ -170,10 +172,11 @@ export default function LeaveApprovalsPage() {
           stage: "voting" as const,
           managerName: null,
           managerComment: null,
-          approvalsGiven: 0,
-          approvalsRequired: null,
+          approvalsGiven: Number(r.approvals_given ?? 0),
+          approvalsRequired: r.approvals_required == null ? null : Number(r.approvals_required),
           votes: [],
           myVote: "pending",
+          deadline: r.approval_deadline,
         })
       )
     );
@@ -248,6 +251,12 @@ export default function LeaveApprovalsPage() {
             หัวหน้า ({r.managerName}) อนุมัติแล้ว{r.managerComment ? ` — ${r.managerComment}` : ""}
           </p>
         )}
+        {r.deadline && (
+          <p className="mt-2 text-xs font-semibold text-status-warning">
+            ต้องได้ครบ {r.approvalsRequired ?? 2} เสียงภายใน {formatThai(r.deadline)} ไม่งั้นใบลาเป็นโมฆะ
+            {!isHr && r.stage === "voting" ? ` (ตอนนี้ ${r.approvalsGiven}/${r.approvalsRequired ?? 2})` : ""}
+          </p>
+        )}
         {r.stage === "voting" && r.votes.length > 0 && (
           <div className="mt-2 space-y-1.5">
             <p className="text-xs font-bold text-on-surface">
@@ -319,7 +328,8 @@ export default function LeaveApprovalsPage() {
     <div className="safe-top space-y-4 px-4 pb-6 pt-4">
       <h1 className="text-lg font-bold text-primary">{isHr ? "คำขอลารออนุมัติ" : "คำขอลาของทีม รอคุณอนุมัติ"}</h1>
       <p className="text-xs text-on-surface-variant">
-        คำขอลาต้องได้รับอนุมัติ 2 ใน 3 คน (หัวหน้างาน · HR · ผู้บริหาร) ถ้ามีผู้อนุมัติแค่ 2 คน ต้องอนุมัติทั้งคู่
+        คำขอลาต้องได้รับอนุมัติ 2 ใน 3 คน (หัวหน้างาน · HR · ผู้บริหาร) ถ้ามีผู้อนุมัติแค่ 2 คน ต้องอนุมัติทั้งคู่ ·
+        ต้องครบภายใน 3 วันหลังพนักงานยื่น ไม่งั้นระบบยกเลิกใบลาเป็นโมฆะอัตโนมัติ
       </p>
 
       {isHr && profile && <AddBackdatedLeaveForm orgId={profile.orgId} onSaved={load} />}
