@@ -11,6 +11,8 @@ export interface OrgNode {
   position: string | null;
   departmentName: string | null;
   managerId: string | null;
+  actingHeadId?: string | null; // this person is away and actingHeadId acts for them (migration 0189)
+  actingNote?: string | null;
 }
 
 // Drill-down org chart for phones: one person at a time. Their manager sits above, their
@@ -108,6 +110,9 @@ export function OrgChartView({
   const reports = childrenOf.get(focus.id) ?? [];
   const color = deptColor(focus.departmentName, departments);
   const extra = extraManagers.get(focus.id) ?? [];
+  const actingForManager = manager?.actingHeadId ? nodeById.get(manager.actingHeadId) : undefined;
+  const actingForFocus = focus.actingHeadId ? nodeById.get(focus.actingHeadId) : undefined;
+  const focusActsFor = nodes.filter((n) => n.actingHeadId === focus.id);
 
   return (
     <div className="space-y-4">
@@ -153,6 +158,11 @@ export function OrgChartView({
                   <span className="min-w-0 text-left">
                     <span className="block text-[10px] leading-none text-on-surface-variant">หัวหน้า</span>
                     <span className="block truncate text-sm font-bold text-on-surface">{manager.nickname || manager.name}</span>
+                    {actingForManager && actingForManager.id !== focus.id && (
+                      <span className="block truncate text-[10px] font-bold text-primary">
+                        ตอนนี้: {actingForManager.nickname || actingForManager.name} รักษาการแทน
+                      </span>
+                    )}
                   </span>
                   <span className="material-symbols-outlined text-[18px] text-on-surface-variant">arrow_upward</span>
                 </button>
@@ -174,6 +184,16 @@ export function OrgChartView({
             </p>
             {focus.nickname && <p className="text-xs text-on-surface-variant">{focus.name}</p>}
             <p className="mt-1 text-sm text-on-surface">{focus.position ?? "-"}</p>
+            {actingForFocus && (
+              <p className="mt-2 inline-block rounded-full bg-status-warning/10 px-3 py-1 text-xs font-bold text-status-warning">
+                {focus.actingNote ?? "ลาพัก"} · {actingForFocus.nickname || actingForFocus.name} รักษาการแทน
+              </p>
+            )}
+            {focusActsFor.length > 0 && (
+              <p className="mt-2 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                รักษาการหัวหน้าทีม (แทน {focusActsFor.map((n) => n.nickname || n.name).join(", ")})
+              </p>
+            )}
             {focus.departmentName && (
               <div className="mt-2">
                 <span className="inline-block rounded-full px-3 py-0.5 text-[11px] font-bold" style={{ background: color.chip, color: color.text }}>
@@ -206,6 +226,8 @@ export function OrgChartView({
                       <Avatar url={r.photoUrl} size={52} ring={rc.bar} />
                       <span className="mt-2.5 block w-full truncate text-[13px] font-bold text-on-surface">{r.nickname || r.name}</span>
                       <span className="mt-0.5 line-clamp-2 block min-h-[2.2em] text-[10px] leading-tight text-on-surface-variant">{r.position ?? "-"}</span>
+                      {r.actingHeadId && <span className="mt-1 block text-[10px] font-bold text-status-warning">ลาพัก</span>}
+                      {nodes.some((n) => n.actingHeadId === r.id) && <span className="mt-1 block text-[10px] font-bold text-primary">รักษาการหัวหน้า</span>}
                       {hasTeam && (
                         <span className="mt-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
                           ทีม {team}

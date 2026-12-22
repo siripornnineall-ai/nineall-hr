@@ -13,6 +13,11 @@ export interface OrgChartEmployee {
   departmentId: string | null;
   departmentName: string | null;
   managerId: string | null;
+  nickname?: string | null;
+  // Someone away names who acts for them (migration 0189): both cards are labelled and the acting head is shown as
+  // the head of that person's team. The tree itself is not changed.
+  actingHeadId?: string | null;
+  actingNote?: string | null;
 }
 
 export interface SecondaryManagerLink {
@@ -241,6 +246,20 @@ export function OrgChartTree({
             const pos = pixelPos(node);
             const dimmed = !!deptFilter && node.departmentId !== deptFilter;
             const manager = node.managerId ? nodeById.get(node.managerId) : null;
+            const short = (n: OrgChartEmployee) => n.nickname || n.name.split(" ")[0];
+            const actingForMe = node.actingHeadId ? nodeById.get(node.actingHeadId) : null; // I am away, this person acts
+            const iActFor = allNodes.filter((n) => n.actingHeadId === node.id); // I act for these people
+            // the acting head of my manager, or of anyone above (the whole team follows the acting head)
+            let actingAboveFor: OrgChartEmployee | null = null;
+            let actingAbove: OrgChartEmployee | null = null;
+            for (let up = manager, guard = 0; up && guard < 20; up = up.managerId ? (nodeById.get(up.managerId) ?? null) : null, guard++) {
+              const acting = up.actingHeadId ? nodeById.get(up.actingHeadId) : null;
+              if (acting && acting.id !== node.id) {
+                actingAboveFor = up;
+                actingAbove = acting;
+                break;
+              }
+            }
             const extraManagerNames = links
               .filter((l) => l.employeeId === node.id)
               .map((l) => nodeById.get(l.managerId)?.name)
@@ -256,12 +275,26 @@ export function OrgChartTree({
                     <Avatar url={node.photoUrl} size={32} />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-on-surface">{node.name}</p>
-                      <p className="truncate text-[11px] text-on-surface-variant">{node.position ?? "ไม่ระบุตำแหน่ง"}</p>
+                      {actingForMe ? (
+                        <p className="truncate text-[11px] font-bold text-status-warning" title={node.actingNote ?? undefined}>
+                          ลาพัก · {short(actingForMe)} รักษาการแทน
+                        </p>
+                      ) : iActFor.length > 0 ? (
+                        <p className="truncate text-[11px] font-bold text-primary">รักษาการหัวหน้าทีม (แทน {iActFor.map(short).join(", ")})</p>
+                      ) : (
+                        <p className="truncate text-[11px] text-on-surface-variant">{node.position ?? "ไม่ระบุตำแหน่ง"}</p>
+                      )}
                     </div>
                   </div>
                   <div className="mt-auto space-y-0.5 border-t border-outline-variant pt-1.5">
                     <p className="truncate text-[10px] text-on-surface-variant">แผนก: {node.departmentName ?? "ไม่ระบุ"}</p>
-                    <p className="truncate text-[10px] text-on-surface-variant">หัวหน้า: {manager ? manager.name : "ไม่มี (ตำแหน่งสูงสุด)"}</p>
+                    {actingAbove && actingAboveFor && actingAboveFor.id === manager?.id ? (
+                      <p className="truncate text-[10px] font-semibold text-primary">
+                        หัวหน้า: {short(actingAbove)} (รักษาการแทน {short(actingAboveFor)})
+                      </p>
+                    ) : (
+                      <p className="truncate text-[10px] text-on-surface-variant">หัวหน้า: {manager ? manager.name : "ไม่มี (ตำแหน่งสูงสุด)"}</p>
+                    )}
                     {extraManagerNames.length > 0 && (
                       <p className="truncate text-[10px] text-secondary">+ หัวหน้า: {extraManagerNames.join(", ")}</p>
                     )}

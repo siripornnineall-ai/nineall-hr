@@ -21,11 +21,16 @@ export default function OrgChartPage() {
   useEffect(() => {
     if (!profile) return;
     (async () => {
-      const [{ data }, { data: secondaryData }, { data: directory }] = await Promise.all([
+      const [{ data }, { data: secondaryData }, { data: directory }, { data: acting }] = await Promise.all([
         supabase.rpc("get_org_chart_nodes"),
         supabase.rpc("get_org_chart_secondary_managers"),
         supabase.rpc("get_colleague_directory"),
+        supabase.rpc("get_acting_heads"),
       ]);
+      // who acts for whom while someone is away (migration 0189)
+      const actingById = new Map(
+        ((acting ?? []) as { employee_id: string; acting_head_id: string; acting_note: string | null }[]).map((a) => [a.employee_id, a])
+      );
       // The org-chart RPC has no nickname; the colleague directory does.
       const nicknameById = new Map(((directory ?? []) as { employee_id: string; nickname: string | null }[]).map((d) => [d.employee_id, d.nickname]));
       const rows = (data ?? []) as {
@@ -59,6 +64,8 @@ export default function OrgChartPage() {
           position: r.position_title,
           departmentName: r.department_name,
           managerId: r.manager_employee_id,
+          actingHeadId: actingById.get(r.employee_id)?.acting_head_id ?? null,
+          actingNote: actingById.get(r.employee_id)?.acting_note ?? null,
         }))
       );
       setLoaded(true);
