@@ -18,6 +18,7 @@ export interface OrgChartEmployee {
   // the head of that person's team. The tree itself is not changed.
   actingHeadId?: string | null;
   actingNote?: string | null;
+  chartTag?: string | null; // short tag on the card, e.g. "ทดลองการเป็นหัวหน้า" (migration 0191)
 }
 
 export interface SecondaryManagerLink {
@@ -268,9 +269,14 @@ export function OrgChartTree({
               <div key={node.id} className="absolute" style={{ left: pos.left, top: pos.top, width: CARD_W, opacity: dimmed ? 0.35 : 1 }}>
                 <Link
                   href={`/employees/${node.id}`}
-                  className="flex flex-col rounded-xl border border-outline-variant bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
+                  className="relative flex flex-col rounded-xl border border-outline-variant bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
                   style={{ height: CARD_H }}
                 >
+                  {node.chartTag && (
+                    <span className="absolute -top-2 right-2 rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold text-white shadow-sm">
+                      {node.chartTag}
+                    </span>
+                  )}
                   <div className="flex items-center gap-2">
                     <Avatar url={node.photoUrl} size={32} />
                     <div className="min-w-0">

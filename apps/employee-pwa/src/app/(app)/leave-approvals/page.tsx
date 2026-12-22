@@ -81,7 +81,7 @@ export default function LeaveApprovalsPage() {
       const { data } = await supabase
         .from("leave_requests")
         .select(
-          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, approval_deadline, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, manager_employee_id), leave_types(name_th)"
+          "id, start_date, end_date, total_days, unit, start_time, end_time, reason, approval_stage, approvals_given, approvals_required, approval_deadline, manager_decided_by, manager_decision, manager_comment, employees!leave_requests_employee_id_fkey(employee_code, first_name, last_name, nickname, manager_employee_id), leave_types(name_th)"
         )
         .eq("org_id", profile.orgId)
         .eq("status", "pending")
@@ -119,12 +119,12 @@ export default function LeaveApprovalsPage() {
 
       setRows(
         list.map((r) => {
-          const emp = r.employees as unknown as { employee_code: string; first_name: string; last_name: string; manager_employee_id: string | null } | null;
+          const emp = r.employees as unknown as { employee_code: string; first_name: string; last_name: string; nickname: string | null; manager_employee_id: string | null } | null;
           const leaveType = r.leave_types as unknown as { name_th: string } | null;
           const managerId = (r.manager_decided_by as string | null) ?? emp?.manager_employee_id ?? null;
           return {
             id: r.id,
-            employeeName: emp ? `${emp.first_name} ${emp.last_name}` : "-",
+            employeeName: emp ? `${emp.first_name} ${emp.last_name}${emp.nickname ? ` (${emp.nickname})` : ""}` : "-",
             employeeCode: emp?.employee_code ?? "-",
             leaveTypeName: leaveType?.name_th ?? "-",
             startDate: r.start_date,
@@ -161,7 +161,7 @@ export default function LeaveApprovalsPage() {
       ((queue ?? []) as { id: string; employee_code: string; employee_name: string; nickname: string | null; leave_type_name: string; start_date: string; end_date: string; unit: string | null; start_time: string | null; end_time: string | null; total_days: number; reason: string | null; approval_deadline: string | null; approvals_given: number | null; approvals_required: number | null }[]).map(
         (r) => ({
           id: r.id,
-          employeeName: r.nickname ? `${r.nickname} (${r.employee_name})` : r.employee_name,
+          employeeName: r.nickname ? `${r.employee_name} (${r.nickname})` : r.employee_name,
           employeeCode: r.employee_code,
           leaveTypeName: r.leave_type_name,
           startDate: r.start_date,

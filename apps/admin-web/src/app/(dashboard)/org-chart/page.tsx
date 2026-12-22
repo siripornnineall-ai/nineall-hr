@@ -12,7 +12,7 @@ export default async function OrgChartPage() {
   const [{ data: employees }, { data: departments }, { data: secondaryManagers }] = await Promise.all([
     supabase
       .from("employees")
-      .select("id, first_name, last_name, nickname, photo_url, manager_employee_id, department_id, acting_head_id, acting_note, job_positions(title), departments(name)")
+      .select("id, first_name, last_name, nickname, photo_url, manager_employee_id, department_id, acting_head_id, acting_note, chart_tag, job_positions(title), departments(name)")
       .eq("org_id", user.orgId)
       .is("deleted_at", null)
       .in("employment_status", ["active", "probation"])
@@ -34,6 +34,7 @@ export default async function OrgChartPage() {
     nickname: (e.nickname as string | null) ?? null,
     actingHeadId: (e.acting_head_id as string | null) ?? null,
     actingNote: (e.acting_note as string | null) ?? null,
+    chartTag: (e.chart_tag as string | null) ?? null,
   }));
 
   return (
