@@ -16,6 +16,7 @@ interface LeaveBalanceRow {
   leave_type_id: string;
   entitled_days: number;
   carried_over_days: number;
+  deducted_days?: number | null;
   used_days: number;
   pending_days: number;
 }
@@ -66,7 +67,7 @@ export default function LeaveBalancesPage() {
       supabase.from("leave_types").select("id, name_th, code").eq("org_id", profile.orgId).eq("is_active", true).order("sort_order"),
       supabase
         .from("leave_balances")
-        .select("leave_type_id, entitled_days, carried_over_days, used_days, pending_days")
+        .select("leave_type_id, entitled_days, carried_over_days, used_days, pending_days, deducted_days")
         .eq("employee_id", profile.employeeId)
         .eq("year", year),
       // How often this employee has actually taken each leave type — used purely to order
@@ -164,6 +165,11 @@ export default function LeaveBalancesPage() {
                   {remaining < 0 ? `${t("ติดลบ")} ${Math.abs(remaining)}` : remaining} {t("วัน")}
                 </p>
               </div>
+              {Number(b.deducted_days ?? 0) > 0 && (
+                <p className="mb-1 text-[11px] font-semibold text-status-danger">
+                  {t("หักวันลาที่ใช้เกินจากปีที่แล้ว")} {Number(b.deducted_days)} {t("วัน")}
+                </p>
+              )}
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container">
                 <div className="h-full rounded-full bg-primary" style={{ width: `${usedPct}%` }} />
               </div>

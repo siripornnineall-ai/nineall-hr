@@ -336,46 +336,18 @@ export default function LeavePage() {
                 )}
               >
                 {t(lt.name_th)}
-                {countsTowardLeaveQuota(lt.code) && balancesLoaded && (
-                  <span className="ml-1 text-[11px] font-normal opacity-80">· {t("เหลือ")} {balanceInfo(lt.id)?.remaining ?? 0}</span>
-                )}
               </button>
             ))}
           </div>
         </div>
 
-        {quotaSelected && balancesLoaded && (
-          <div
-            className={clsx(
-              "rounded-xl px-3 py-2.5 text-sm",
-              overBalance ? "bg-status-danger/10 text-status-danger" : "bg-surface-container-low text-on-surface-variant"
-            )}
-          >
-            {selectedBalance ? (
-              <>
-                <p className="font-semibold">
-                  {t(selectedLeaveType?.name_th ?? "")}: {t("ลาได้อีก")} {selectedBalance.remaining} {t("วัน")}
-                </p>
-                {isPooled && (
-                  <p className="text-xs font-semibold">
-                    {t("ลากิจ + ลาพักร้อน ใช้โควต้าร่วมกัน เหลือรวม")} {poolRemaining} {t("วัน")}
-                  </p>
-                )}
-                <p className="text-xs">
-                  {t("สิทธิ์ทั้งปี")} {Math.round(selectedBalance.total * 100) / 100} {t("วัน")} · {t("ใช้ไปแล้ว")} {Math.round(selectedBalance.used * 100) / 100} {t("วัน")}
-                  {selectedBalance.pending > 0 ? ` · ${t("รออนุมัติ")} ${Math.round(selectedBalance.pending * 100) / 100} ${t("วัน")}` : ""}
-                </p>
-              </>
-            ) : (
-              <p className="font-semibold">
-                {t(selectedLeaveType?.name_th ?? "")}: {t("ยังไม่มีสิทธิ์ลาประเภทนี้")}
-              </p>
-            )}
-            {overBalance && (
-              <p className="mt-1 text-xs font-semibold">
-                {t("คำขอนี้")} {requestedDays} {t("วัน")} {t("เกินวันลาคงเหลือ — ส่งคำขอไม่ได้ กรุณาลดจำนวนวัน หรือติดต่อ HR")}
-              </p>
-            )}
+        {/* The form does not show how many days are left (owner 2026-12-22: fewer leave requests); it only stops a
+            request that goes over the allowance. Balances stay visible on the "วันลาคงเหลือ" page. */}
+        {quotaSelected && balancesLoaded && overBalance && (
+          <div className="rounded-xl bg-status-danger/10 px-3 py-2.5 text-sm text-status-danger">
+            <p className="text-xs font-semibold">
+              {t("คำขอนี้")} {requestedDays} {t("วัน")} {t("เกินวันลาคงเหลือ — ส่งคำขอไม่ได้ กรุณาลดจำนวนวัน หรือติดต่อ HR")}
+            </p>
           </div>
         )}
 
