@@ -9,6 +9,7 @@ import { LateLeaderboardCard, CookieLeaderboardCard } from "./LeaderboardCards";
 import { NotesRow } from "./NotesRow";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { BirthdayBanner } from "./BirthdayBanner";
+import { LeaveRankWarning } from "./LeaveRankWarning";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useT } from "@/lib/i18n";
 import { currentOtCutoffMonthKey, getOtWindowFor } from "@/lib/otCutoff";
@@ -156,6 +157,7 @@ export default function HomePage() {
           </div>
         </div>
       </header>
+      <LeaveRankWarning />
 
       <div className="-mt-4 space-y-4 px-4">
         <NotesRow />

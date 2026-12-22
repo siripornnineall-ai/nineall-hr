@@ -240,8 +240,40 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       ...rows.map((r) => [r.code, r.name, r.dept, ...r.cells.flatMap((c) => [c.ent == null ? "ไม่มีสิทธิ์" : String(c.ent), String(c.used), c.left == null ? "-" : String(c.left), String(c.pending)]), String(r.poolLeft), r.others.map((o) => `${o.name} ${o.used}`).join(" ; ") || "-"]),
     ];
 
+    // Top 5 leave takers this year (ป่วย + กิจ + พักร้อน per month worked; migration 0201). Each of them is warned
+    // privately in the employee app; only admins / HR / line managers see this list.
+    const { data: top5Raw } = await supabase.rpc("get_leave_top5");
+    const top5 = (top5Raw ?? []) as {
+      employee_id: string; nickname: string; full_name: string; department: string | null; months: number; total_days: number;
+      sick: number; personal: number; vacation: number; per_month: number; rank: number; company_avg: number;
+    }[];
+
     content = (
       <>
+        {top5.length > 0 && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
+            <p className="font-bold text-amber-900">Top 5 ลางานมากที่สุดของปีนี้ (เฉลี่ยต่อเดือนที่ทำงาน)</p>
+            <p className="mb-2 text-xs text-amber-900/80">
+              ค่าเฉลี่ยบริษัท {Number(top5[0].company_avg)} วัน/เดือน · นับลาป่วย ลากิจ ลาพักร้อน (ไม่นับลาไม่รับค่าจ้าง) · ไม่นับคนที่ทำงานไม่ถึง 2 เดือน ผู้บริหาร และ freelance ·
+              แต่ละคนเห็นคำเตือนในแอปเฉพาะของตัวเอง ไม่เห็นอันดับของคนอื่น
+            </p>
+            <ol className="space-y-1 text-sm">
+              {top5.map((r) => (
+                <li key={r.employee_id}>
+                  <span className="font-bold">{r.rank}.</span>{" "}
+                  <Link href={`/employees/${r.employee_id}`} className="font-semibold hover:text-primary hover:underline">
+                    {r.nickname} · {r.full_name}
+                  </Link>{" "}
+                  <span className="text-on-surface-variant">({r.department ?? "-"})</span> —{" "}
+                  <span className="font-bold text-error">{Number(r.per_month)} วัน/เดือน</span>{" "}
+                  <span className="text-xs text-on-surface-variant">
+                    ป่วย {Number(r.sick)} · กิจ {Number(r.personal)} · พักร้อน {Number(r.vacation)} ใน {Number(r.months)} เดือน
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
         <p className="text-xs text-on-surface-variant">
           “ใช้” นับจากใบลาที่อนุมัติแล้วของปี {year + 543} · “เหลือ” = สิทธิ์ − ใช้ · ลากิจกับลาพักร้อนใช้โควต้าร่วมกัน ดูยอดจริงที่ “ลากิจ+พักร้อน เหลือรวม” (ติดลบ = ใช้เกินสิทธิ์) · ใบลาที่รออนุมัติแสดงแยกและยังไม่หักจากที่เหลือ · “ไม่มีสิทธิ์” = ยังไม่มีสิทธิ์ลาประเภทนี้ในระบบ (เช่น พักร้อนที่ยังทำงานไม่ครบกำหนด)
         </p>
