@@ -34,9 +34,22 @@ const NAV_ITEMS: { href: string; label: string; icon: string; roles?: UserRole[]
   { href: "/settings", label: "Settings", icon: "settings", roles: ["super_admin", "hr"] },
 ];
 
-export function Sidebar({ role, fullName, roleLabel }: { role: UserRole; fullName: string; roleLabel: string }) {
+// Christmas 2569 survey answers; the layout shows this link only to คุณนัน's account (lib/surveyAccess.ts).
+const SURVEY_RESULTS_ITEM: (typeof NAV_ITEMS)[number] = { href: "/survey-results", label: "ผลแบบสอบถามคริสต์มาส", icon: "redeem" };
+
+export function Sidebar({
+  role,
+  fullName,
+  roleLabel,
+  showSurveyResults = false,
+}: {
+  role: UserRole;
+  fullName: string;
+  roleLabel: string;
+  showSurveyResults?: boolean;
+}) {
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
+  const items = [...NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role)), ...(showSurveyResults ? [SURVEY_RESULTS_ITEM] : [])];
 
   return (
     <aside className="fixed left-0 top-0 hidden h-screen w-[260px] flex-col bg-sidebar py-2 md:flex">

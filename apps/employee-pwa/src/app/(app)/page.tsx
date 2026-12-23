@@ -9,6 +9,7 @@ import { LateLeaderboardCard, CookieLeaderboardCard } from "./LeaderboardCards";
 import { NotesRow } from "./NotesRow";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { BirthdayBanner } from "./BirthdayBanner";
+import { XmasCard } from "./XmasCard";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useT } from "@/lib/i18n";
 import { currentOtCutoffMonthKey, getOtWindowFor } from "@/lib/otCutoff";
@@ -159,6 +160,8 @@ export default function HomePage() {
 
       <div className="-mt-4 space-y-4 px-4">
         <NotesRow />
+
+        <XmasCard />
 
         <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
           <span
