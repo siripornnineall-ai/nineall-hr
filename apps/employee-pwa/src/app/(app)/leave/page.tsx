@@ -8,7 +8,6 @@ import { useAuth } from "@/lib/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { t, useT } from "@/lib/i18n";
 import { countsTowardLeaveQuota } from "@/lib/leaveTypes";
-import { LeaveRankWarning } from "../LeaveRankWarning";
 
 interface LeaveType {
   id: string;
@@ -318,8 +317,6 @@ export default function LeavePage() {
           {t("ดูวันลาคงเหลือ →")}
         </Link>
       </div>
-
-      <LeaveRankWarning compact />
 
       <div className="space-y-3 rounded-2xl bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
         <div>
