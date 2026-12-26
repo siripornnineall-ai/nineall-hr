@@ -198,7 +198,6 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          <QuickLink href="/reimbursement" icon="receipt_long" label={t("เบิกเงิน")} />
           <QuickLink href="/shift-swap" icon="swap_horiz" label={t("สลับกะ")} />
           <QuickLink href="/holiday-swap" icon="event_repeat" label={t("สลับวันหยุด นขต.")} />
           <QuickLink href="/day-off-swap" icon="published_with_changes" label={t("สลับวันหยุดประจำ")} />
