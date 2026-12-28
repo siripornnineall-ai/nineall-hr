@@ -1,0 +1,4 @@
+-- Owner 2026-12-28: unpaid leave (UNPAID) has no entitlement, so validate_and_reserve_leave_balance() no longer raises
+-- INSUFFICIENT_LEAVE_BALANCE for it (admin could not record 31 days of unpaid leave for 90043 in Jan 2027: entitled 29, used 29).
+-- Pending/used day counters are still kept. Applied to production; the only change in the function body is
+--   ... and new.status = 'pending' and v_leave_code <> 'UNPAID' then
