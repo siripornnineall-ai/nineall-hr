@@ -1,0 +1,5 @@
+-- Owner 2026-12-28: a weekly-schedule write on 26 Dec overwrote 11 approved swapped days off back to working shifts (they would have been marked absent).
+-- guard_swapped_day_off() (before insert/update on shift_assignments): if an approved full-day day_off/holiday swap has this date as its new
+-- day off (substitute_date), the row is forced to stay a day off (is_day_off true, no shift/location/WFH/off-site). To release such a day,
+-- cancel or reject the swap. Also done by hand on 2026-12-28: restored the 11 overwritten days off and marked 90063 absent on 2026-12-10
+-- (approved holiday swap, no clock-in/out). Applied to production; function and trigger are in the database.
